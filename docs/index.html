@@ -348,6 +348,7 @@ tr.editing td { background: var(--jade-soft); }
 .acct-row { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
 .acct p { margin: 2px 0 0; color: var(--ink-2); font-size: 15px; }
 .acct-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.a-diag { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; line-height: 1.6; } .a-diag b { display: block; margin-top: 6px; } .a-diag .bad { color: var(--brick); }
 .a-rescue { margin-top: 12px; } .a-rescue summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .a-rescue-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line, rgba(127,127,127,.25)); }
 .a-rescue-row p { margin: 2px 0 0; }
@@ -1319,9 +1320,10 @@ details.how .sec-note { margin: 6px 0 0; }
     </div>
     <div id="acct-in" class="acct-row" hidden>
       <div><b><span class="dot"></span>ซิงค์กับบัญชี <span id="a-who"></span></b><p id="a-state">ข้อมูลจะตรงกันทุกเครื่องที่ล็อกอินบัญชีนี้</p></div>
-      <div class="acct-btns"><button class="btn-line" id="a-out" type="button">ออกจากระบบ</button><button class="btn-line" id="a-force" type="button">ใช้ข้อมูลเครื่องนี้ทับทุกเครื่อง</button></div>
+      <div class="acct-btns"><button class="btn-line" id="a-out" type="button">ออกจากระบบ</button><button class="btn-line" id="a-diag-go" type="button">ตรวจการซิงค์</button><button class="btn-line" id="a-force" type="button">ใช้ข้อมูลเครื่องนี้ทับทุกเครื่อง</button></div>
     </div>
     <div class="pf-hint" id="a-msg" role="status"></div>
+    <div class="a-diag" id="a-diag" hidden></div>
     <details class="a-rescue" id="a-rescue" hidden><summary>กู้ข้อมูล · สำเนาที่เครื่องนี้เก็บไว้ <span id="a-rescue-n"></span></summary>
       <p class="pf-hint">แอปเก็บสำเนาไว้ทุกครั้งที่การซิงค์จะทำให้รายการหายหลายรายการ กด "เอากลับมา" แล้วรายการในสำเนาจะถูกรวมกลับเข้ามา (รายการที่มีอยู่แล้วไม่ซ้ำ)</p>
       <div id="a-rescue-list"></div></details>
@@ -5460,7 +5462,7 @@ dash.calc('sectors', {
 /* auto-update: GitHub Pages lets phones cache the page ~10 min. build.py writes docs/version.json and BUILD below;
    when they differ, reload once through a fresh URL so the new page shows without a manual refresh. */
 (() => {
-  const BUILD = '4ccf527b4e'; window.VG_BUILD = BUILD;
+  const BUILD = 'a379d4d58b'; window.VG_BUILD = BUILD;
   try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* ignore */ }
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !j.v || j.v === BUILD) return;
@@ -7793,6 +7795,7 @@ if (FB && window.VGPort) {
     const [{ initializeApp }, A, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
     const app = initializeApp(FB); const auth = A.getAuth(app); auth.languageCode = 'th'; const fs = F.getFirestore(app);
     const st = {}; Object.keys(STORES).forEach((k) => { st[k] = { ref: null, unsub: null, timer: null, ok: false, err: null }; });
+    const drawErr = () => status('ข้อมูลจะตรงกันทุกเครื่องที่ล็อกอินบัญชีนี้');
     const status = (t) => { const bad = Object.entries(st).filter(([, s]) => s.err).map(([k, s]) => s.err); $('a-state').textContent = bad.length ? bad.join(' · ') : t; };
     const denied = (k) => `${STORES[k].label}ยังซิงค์ไม่ได้ ต้องอัปเดตกฎใน Firebase (ข้อมูลยังอยู่ในเครื่องนี้)`;
     /* the server sends our own save back once its timestamp is set; comparing with what we sent stops that echo from redrawing the page while someone types */
@@ -7869,7 +7872,12 @@ if (FB && window.VGPort) {
     window.VGSync = { push, pull, force, on: (k = 'portfolios') => !!(st[k] && st[k].ok), who: () => $('a-who').textContent, check, id: () => uidNow.slice(-4).toUpperCase(), state: () => $('a-state').textContent };
     /* a phone app comes back from the background with a sleeping listener, and a failed save stays only on the device:
        on return / reconnect, pull the account copy (merged, never replaced) and retry any failed save */
-    let away = 0; const wake = () => { Object.keys(STORES).forEach((k) => { const s = st[k]; if (!s.ok) return; pull(k).catch((e) => console.warn(e)).then(() => { if (s.fail) push(k); }); }); };
+    let away = 0; const wake = () => { Object.keys(STORES).forEach((k) => { const s = st[k]; if (!uidNow) return;
+      if (!s.ok) { attach(k, uidNow).then(drawErr); return; }
+      if (!s.unsub) listen(k);
+      pull(k).catch((e) => console.warn(e)).then(() => { if (s.fail) push(k); }); }); };
+    /* safety net: phones can keep a dead connection that reports nothing, so read the account copy every minute while the app is on screen */
+    setInterval(() => { if (uidNow && document.visibilityState === 'visible' && navigator.onLine !== false) wake(); }, 60000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') away = Date.now(); else if (away && Date.now() - away > 20e3) wake(); });
     window.addEventListener('online', wake); window.addEventListener('pageshow', (e) => { if (e.persisted) wake(); });
     document.addEventListener('vg:watch', () => push('portfolios'));
@@ -7880,19 +7888,25 @@ if (FB && window.VGPort) {
         const snap = await F.getDoc(s.ref); const loc = S.local(); let note = ''; s.ok = true;
         if (!snap.exists()) { if (loc.has) { await write(k); note = `ย้าย${S.label}ในเครื่องนี้ (${loc.n} รายการ) ขึ้นบัญชีแล้ว`; } }
         else { const t = take(k, snap.data()); if (t.more) { await write(k); if (t.data) note = `รวมข้อมูล${S.label}ที่มีแค่ในเครื่องนี้เข้ากับบัญชีแล้ว`; } }
-        let first = true; if (k === 'portfolios') setTimeout(() => push('portfolios'), 1500);
-        s.unsub = F.onSnapshot(s.ref, (x) => {
-          if (first) { first = false; return; }
-          if (x.metadata.hasPendingWrites || !x.exists()) return;
-          /* no "own echo" shortcut: an old note of what this device last wrote can match a later account copy while this device has moved on; take() merges an echo to a no-op anyway */
-          if (take(k, x.data()).more) push(k); status('อัปเดตจากอีกเครื่องแล้ว ' + hhmm());
-        }, (e) => console.warn(e));
+        s.tries = 0; if (k === 'portfolios') setTimeout(() => push('portfolios'), 1500);
+        listen(k);
         return note;
-      } catch (e) { console.warn(e); s.err = e.code === 'permission-denied' ? denied(k) : `โหลด${S.label}จากบัญชีไม่สำเร็จ ลองรีเฟรชหน้า`; return ''; }
+      } catch (e) { console.warn(e); s.err = e.code === 'permission-denied' ? denied(k) : `โหลด${S.label}จากบัญชีไม่สำเร็จ (${e.code || e.message}) กำลังลองใหม่`;
+        /* phone apps often open before the network is up: keep retrying instead of leaving sync off for the whole session */
+        if (e.code !== 'permission-denied' && uid === uidNow) { s.tries = (s.tries || 0) + 1; clearTimeout(s.retry); s.retry = setTimeout(() => { if (uid === uidNow && !s.ok) attach(k, uid).then(drawErr); }, Math.min(60000, 3000 * s.tries)); }
+        return ''; }
     };
+    /* live updates. A listener that errors stops for good in Firestore, so it is restarted; snapAt/listenErr feed the sync check */
+    const listen = (k) => { const s = st[k]; if (s.unsub) s.unsub(); s.listenErr = null;
+      s.unsub = F.onSnapshot(s.ref, (x) => { s.snapAt = Date.now();
+        if (x.metadata.hasPendingWrites || !x.exists()) return;
+        /* no "own echo" shortcut; take() merges an echo to a no-op */
+        const t = take(k, x.data()); if (t.more) push(k); if (t.data) status('อัปเดตจากอีกเครื่องแล้ว ' + hhmm());
+      }, (e) => { console.warn(e); s.listenErr = e.code || e.message; s.unsub = null; const u = uidNow;
+        setTimeout(() => { if (s.ok && uidNow === u && !s.unsub) { pull(k).catch(() => {}); listen(k); } }, 5000); }); };
 
     A.onAuthStateChanged(auth, async (u) => {
-      Object.values(st).forEach((s) => { if (s.unsub) s.unsub(); s.unsub = null; s.ref = null; s.ok = false; s.err = null; });
+      Object.values(st).forEach((s) => { if (s.unsub) s.unsub(); clearTimeout(s.retry); s.unsub = null; s.ref = null; s.ok = false; s.err = null; s.tries = 0; });
       $('acct-out').hidden = !!u; $('acct-in').hidden = !u;
       uidNow = u ? u.uid : '';
       if (!u) return;
@@ -7923,6 +7937,28 @@ if (FB && window.VGPort) {
       STORES[r.k].apply(m, true); if (st[r.k] && st[r.k].ok) await push(r.k, true).catch(() => {});
       msg(`กู้${r.label}แล้ว เพิ่มกลับมา ${Math.max(0, nrec(clean(STORES[r.k].payload())) - before)} รายการ`); });
     window.VGRescueDraw();
+    /* sync check: what this device has against the account, per store; then sync now. Mon screenshots it on both devices */
+    const idsOf = (o, out = new Set()) => { if (Array.isArray(o)) o.forEach((x) => { if (isObj(x) && x.id != null) out.add(String(x.id)); if (x && typeof x === 'object') idsOf(x, out); });
+      else if (isObj(o)) Object.keys(o).forEach((k) => { if (k !== 'dev') idsOf(o[k], out); }); return out; };
+    const tm = (t) => (t ? new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'ยังไม่มี');
+    $('a-diag-go').addEventListener('click', async () => { const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }; const box = $('a-diag'); box.hidden = false; box.textContent = 'กำลังตรวจ…';
+      const lines = [`บัญชี ${$('a-who').textContent} · รหัส ${uidNow ? uidNow.slice(-4).toUpperCase() : '–'} · เวอร์ชัน ${window.VG_BUILD || '–'} · ${navigator.onLine === false ? 'ออฟไลน์' : 'ออนไลน์'}`];
+      const rows = [];
+      for (const k of Object.keys(STORES)) { const s = st[k], lab = STORES[k].label;
+        if (!s || !s.ref) { rows.push([lab, 'ยังไม่ได้เชื่อมบัญชี', true]); continue; }
+        let c = null, e1 = '';
+        try { const x = await F.getDocFromServer(s.ref); c = x.exists() ? strip(x.data()) : {}; } catch (e) { e1 = e.code || e.message; }
+        const L = idsOf(clean(STORES[k].payload())), C = c ? idsOf(c) : null;
+        const here = C ? [...L].filter((i) => !C.has(i)).length : '?', there = C ? [...C].filter((i) => !L.has(i)).length : '?';
+        const errs = [s.err, s.listenErr && 'การรับสดหลุด (' + s.listenErr + ')', !s.ok && 'ยังเชื่อมไม่สำเร็จ', s.fail && 'บันทึกครั้งล่าสุดไม่สำเร็จ', e1 && 'อ่านบัญชีไม่ได้ (' + e1 + ')'].filter(Boolean);
+        rows.push([lab, `เครื่องนี้ ${L.size} · บัญชี ${C ? C.size : '?'} · มีแค่ในเครื่อง ${here} · มีแค่ในบัญชี ${there} · บันทึกขึ้นล่าสุด ${tm(s.at)} · รับจากบัญชีล่าสุด ${tm(s.snapAt)}${errs.length ? ' · ' + errs.join(' · ') : ''}`, errs.length > 0 || (here !== 0 || there !== 0)]); }
+      const fixed = [];
+      for (const k of Object.keys(STORES)) { const s = st[k]; if (!uidNow) break;
+        try { if (!s.ok) await attach(k, uidNow); if (s.ok) { await pull(k); await write(k); if (!s.unsub) listen(k); fixed.push(STORES[k].label + ' ✓'); } else fixed.push(STORES[k].label + ' ✗'); }
+        catch (e) { fixed.push(STORES[k].label + ' ✗ ' + (e.code || e.message)); } }
+      box.replaceChildren(mk('div', null, lines[0]), ...rows.map(([a, b, bad]) => { const d = mk('div', bad ? 'bad' : null); d.append(mk('b', null, a), b); return d; }),
+        mk('b', null, 'ซิงค์ใหม่ตอนนี้: ' + (fixed.join(' · ') || 'ยังไม่ได้ล็อกอิน')));
+      drawErr(); });
     $('a-force').addEventListener('click', async () => {
       const on = Object.keys(STORES).filter((k) => st[k] && st[k].ok && st[k].ref);
       if (!on.length) return msg('ยังไม่ได้เชื่อมบัญชี ล็อกอินก่อน', true);
