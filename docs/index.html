@@ -290,6 +290,18 @@ details.method h4 { font-size: 17px; }
 .legend i { width: 12px; height: 12px; border-radius: 3px; }
 .scroll { overflow-x: auto; margin: 0 -4px; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 680px; }
+.sd + .sd { margin-top: 16px; }
+.sd-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sd-head h3 { margin: 0; }
+.sd .strip { margin-top: 12px; }
+.sd-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin: 14px 0 4px; background: var(--line); }
+.sd-bar i { display: block; height: 100%; } .sd-bar .w { background: var(--jade); } .sd-bar .l { background: var(--brick); }
+.sd-h { margin: 18px 0 6px; font-size: 15px; }
+.sd-t { min-width: 520px; }
+.sd-sum { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin-top: 10px; font-size: 15px; }
+.sd-sum .v { text-align: right; font-variant-numeric: tabular-nums; }
+.sd-sum .tot { border-top: 1px solid var(--line); padding-top: 8px; font-weight: 600; }
+@media (max-width: 640px) { .sd .strip { grid-template-columns: 1fr 1fr; } #sd-sym { min-width: 0; font-size: 13px; } #sd-sym td, #sd-sym th { padding-left: 4px; padding-right: 4px; } }
 .tbl small.sub { display: block; font-size: 12px; opacity: .85; }
 .tbl th { text-align: right; font-weight: 500; color: var(--ink-3); font-size: 13px; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .tbl td { text-align: right; padding: 11px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -1774,6 +1786,26 @@ details.how .sec-note { margin: 6px 0 0; }
 
   <div class="alert" id="pf-alert" hidden data-sub="sum hold"></div>
   <div class="alert sellnote" id="pf-sellnote" data-sub="sum" hidden></div>
+
+  <section class="panel sd" id="sd" data-sub="sold">
+    <div class="sd-head"><h3>หุ้นที่ขายไปแล้ว</h3><span class="seg" id="sd-yr" role="group" aria-label="เลือกปี"></span></div>
+    <p class="pf-hint">กำไรจริงของแต่ละไม้ = เงินที่ได้จากการขาย หักค่าธรรมเนียม ลบต้นทุนเฉลี่ยของหุ้นที่ขายออกไป แล้วเอาไม้กำไรกับไม้ขาดทุนมาหักลบกัน</p>
+    <div class="strip" id="sd-strip"></div>
+    <div class="sd-bar" id="sd-bar" aria-hidden="true"><i class="w"></i><i class="l"></i></div>
+    <p class="pf-hint" id="sd-bar-k"></p>
+    <p class="pf-hint" id="sd-empty" hidden>ยังไม่มีรายการขายในช่วงนี้ จดการขายได้ที่ หุ้น → บันทึก → ขายหุ้น</p>
+    <div id="sd-body">
+      <h4 class="sd-h">แยกตามหุ้น</h4>
+      <div class="scroll"><table class="tbl sd-t" id="sd-sym"><thead><tr><th class="l">หุ้น</th><th>ขาย</th><th>ไม้กำไร</th><th>ไม้ขาดทุน</th><th>สุทธิ</th></tr></thead><tbody></tbody></table></div>
+      <h4 class="sd-h">ประวัติการขาย</h4>
+      <div class="scroll"><table class="tbl sd-t" id="sd-tx"><thead><tr><th class="l">วันที่</th><th class="l">หุ้น</th><th>จำนวน</th><th>ราคาขาย</th><th>ต้นทุนเฉลี่ย</th><th>กำไร/ขาดทุน</th><th>%</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+  <section class="panel sd" data-sub="sold">
+    <h3>กำไรทั้งพอร์ตหุ้น</h3>
+    <p class="pf-hint">นับตั้งแต่เริ่มจด ไม่ขึ้นกับปีที่เลือกด้านบน</p>
+    <div class="sd-sum" id="sd-all"></div>
+  </section>
 
   <section class="panel" id="pf-add" data-sub="add">
     <h3 id="f-title">บันทึกรายการ</h3>
@@ -4211,7 +4243,7 @@ dash.calc('sectors', {
       ['flow', 'รายรับรายจ่าย', 'money', [['budget'], ['fixed', 'รับ-จ่ายประจำ', 'เงินเดือน รายรับประจำ และบิลที่ต้องจ่ายทุกเดือน', true]]],
       ['plan', 'แผนการเงิน', 'money', [['goals', 'เป้าหมายออม', 'เก็บเงินเพื่อเป้าหมายต่างๆ', true], ['emerg', 'เงินฉุกเฉิน', 'มีเงินพอใช้กี่เดือนถ้าไม่มีรายได้', false],
         ['debt', 'หนี้สิน', 'ยอดหนี้ และวิธีปิดหนี้ที่เสียดอกเบี้ยน้อย', false], ['retire', 'เกษียณ', 'ต้องมีเงินเท่าไหร่ถึงจะหยุดทำงานได้', false]]]],
-    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]],
+    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
       ['find', 'หาหุ้น', 'scan', [['picks'], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', true], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
       ['sxp', 'หุ้นเทรด', 'scan', [['sx']]],
       ['gold', 'ทองถือยาว', 'scan', [['swing'], ['tport'], ['swlog', 'ซื้อตามจังหวะช่วยได้แค่ไหน', 'เทียบกับซื้อเท่ากันทุกวันย้อนหลังราว 6 ปี', false]]],
@@ -4223,7 +4255,7 @@ dash.calc('sectors', {
     biz: [['main', 'สรุปและจด', 'biz', [['sum'], ['add']]], ['docs', 'เอกสารและสต็อก', 'biz', [['inv'], ['prod']]], ['tax', 'ภาษี', 'biz', [['tax']]]],
   };
   /* invest has many pages: a first row of 4 groups, then the pages of the chosen group */
-  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['stk', 'หุ้น', ['mine', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp']], ['opt', 'ออปชั่น', ['opt']]] };
+  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp']], ['opt', 'ออปชั่น', ['opt']]] };
   const catOf = (tab, page) => (CATS[tab] || []).find((c) => c[2].includes(page));
   const TABS = ['home', 'money', 'invest', 'biz'], VIEWS = ['home', 'money', 'scan', 'port', 'biz'];
   let ACC = {}; try { ACC = JSON.parse(localStorage.getItem('vg-acc') || '{}') || {}; } catch (e) { /* ignore */ }
@@ -4338,7 +4370,7 @@ dash.calc('sectors', {
   const slack = (held) => Math.max(0.001, Math.abs(held) * 0.005);
   const sorted = () => [...db.tx].sort(byDate);
   const holdings = () => {
-    const h = {}; let realized = 0; const realizedY = {};
+    const h = {}; let realized = 0; const realizedY = {}; const sells = [];
     sorted().filter((t) => isTrade(t) || isSplit(t)).forEach((t) => {
       const x = h[t.sym] || (h[t.sym] = { sym: t.sym, shares: 0, cost: 0 });
       if (isSplit(t)) { x.shares *= ratioOf(t); return; }
@@ -4346,6 +4378,7 @@ dash.calc('sectors', {
       else {
         const avg = x.shares > 0 ? x.cost / x.shares : 0; const n = Math.min(t.shares, x.shares); const sold = t.shares > x.shares && t.shares - x.shares <= slack(x.shares) ? t.shares : n; const g = sold * t.price - (t.fee || 0) - avg * n;
         realized += g; const y = t.date.slice(0, 4); realizedY[y] = (realizedY[y] || 0) + g; x.cost -= avg * n; x.shares -= n;
+        sells.push({ id: t.id, date: t.date, sym: t.sym, n: sold, price: t.price, fee: t.fee || 0, avg, cost: avg * n, g, pct: avg * n > 0 ? g / (avg * n) : null });
       }
     });
     const list = Object.values(h).filter((x) => x.shares > 1e-9).map((x) => {
@@ -4355,7 +4388,7 @@ dash.calc('sectors', {
     });
     const total = list.reduce((a, x) => a + x.value, 0);
     list.forEach((x) => { x.w = total ? x.value / total : 0; });
-    return { list: list.sort((a, b) => b.value - a.value), total, cost: list.reduce((a, x) => a + x.cost, 0), realized, realizedY };
+    return { list: list.sort((a, b) => b.value - a.value), total, cost: list.reduce((a, x) => a + x.cost, 0), realized, realizedY, sells };
   };
   const ledger = () => {
     const L = { cashOn: false, cash: 0, thbIn: 0, thbOut: 0, usdIn: 0, usdOut: 0, divNet: 0, divYear: 0 };
@@ -4642,6 +4675,39 @@ dash.calc('sectors', {
   }));
 
   /* ---------- yearly summary ---------- */
+  /* ขายแล้ว: realized profit per sale, wins against losses, by year */
+  let sdYear = 'all';
+  const drawSold = (sells, unreal, divNet, realizedAll) => {
+    if (!$('sd')) return;
+    const years = [...new Set(sells.map((x) => x.date.slice(0, 4)))].sort().reverse();
+    if (sdYear !== 'all' && !years.includes(sdYear)) sdYear = 'all';
+    const seg = $('sd-yr'); seg.replaceChildren(...['all', ...years].map((y) => { const b = el('button', null, y === 'all' ? 'ทั้งหมด' : String(+y + 543)); b.type = 'button'; b.dataset.y = y; b.setAttribute('aria-pressed', String(y === sdYear)); return b; }));
+    seg.hidden = years.length < 2;
+    const S = sells.filter((x) => sdYear === 'all' || x.date.startsWith(sdYear));
+    const W = S.filter((x) => x.g > 0.005), Ls = S.filter((x) => x.g < -0.005);
+    const win = W.reduce((a, x) => a + x.g, 0), loss = Ls.reduce((a, x) => a + x.g, 0), net = S.reduce((a, x) => a + x.g, 0);
+    const th = (v) => (fx ? thb(v * fx) : '');
+    const tile = (k, v, cls, h) => { const d = el('div'); d.append(el('div', 'k', k), el('div', 'v ' + (cls || ''), v), el('div', 'h', h || '')); return d; };
+    $('sd-strip').replaceChildren(
+      tile('กำไรสุทธิที่ขายแล้ว', usdS(net), net > 0 ? 'pos' : net < 0 ? 'neg' : '', `${th(net)} · ขาย ${S.length} ไม้`),
+      tile('ไม้กำไร', usdS(win), win > 0 ? 'pos' : '', W.length ? `${W.length} ไม้ · เฉลี่ย ${usdS(win / W.length)}` : 'ยังไม่มี'),
+      tile('ไม้ขาดทุน', usd(loss), loss < 0 ? 'neg' : '', Ls.length ? `${Ls.length} ไม้ · เฉลี่ย ${usd(loss / Ls.length)}` : 'ยังไม่มี'),
+      tile('อัตราชนะ', W.length + Ls.length ? Math.round(W.length / (W.length + Ls.length) * 100) + '%' : '–', '', loss < 0 ? `กำไรเป็น ${(win / -loss).toFixed(2)} เท่าของขาดทุน` : W.length ? 'ยังไม่มีไม้ขาดทุน' : ''));
+    const tot = win - loss; $('sd-bar').hidden = !tot;
+    $('sd-bar').querySelector('.w').style.width = tot ? (win / tot * 100) + '%' : '0'; $('sd-bar').querySelector('.l').style.width = tot ? (-loss / tot * 100) + '%' : '0';
+    $('sd-bar-k').textContent = tot ? `เขียว = กำไร ${usd(win)} · แดง = ขาดทุน ${usd(-loss)} · หักลบแล้วเหลือ ${usdS(net)}` : '';
+    $('sd-empty').hidden = !!S.length; $('sd-body').hidden = !S.length;
+    const by = {}; S.forEach((x) => { const r = by[x.sym] || (by[x.sym] = { sym: x.sym, n: 0, w: 0, l: 0 }); r.n++; if (x.g > 0) r.w += x.g; else r.l += x.g; });
+    const cell = (v, c) => el('td', c || null, v);
+    $('sd-sym').tBodies[0].replaceChildren(...Object.values(by).sort((a, b) => (b.w + b.l) - (a.w + a.l)).map((r) => { const tr = el('tr'); const n = r.w + r.l;
+      tr.append(cell(r.sym, 'l'), cell(r.n + ' ไม้'), cell(r.w ? usdS(r.w) : '–', r.w ? 'pos' : ''), cell(r.l ? usd(r.l) : '–', r.l ? 'neg' : ''), cell(usdS(n), n > 0 ? 'pos' : n < 0 ? 'neg' : '')); return tr; }));
+    $('sd-tx').tBodies[0].replaceChildren(...[...S].sort((a, b) => b.date.localeCompare(a.date)).map((x) => { const tr = el('tr');
+      tr.append(cell(dTH(x.date), 'l'), cell(x.sym, 'l'), cell(qty(x.n)), cell(usd(x.price)), cell(usd(x.avg)), cell(usdS(x.g), x.g > 0 ? 'pos' : x.g < 0 ? 'neg' : ''), cell(pc(x.pct), x.g > 0 ? 'pos' : x.g < 0 ? 'neg' : '')); return tr; }));
+    const all = realizedAll + (unreal || 0) + (divNet || 0);
+    const line = (k, v, cls = '') => [el('div', cls, k), el('div', 'v ' + cls + (v > 0 ? ' pos' : v < 0 ? ' neg' : ''), usdS(v))];
+    $('sd-all').replaceChildren(...line('ขายแล้ว (กำไรจริง)', realizedAll), ...line('ยังไม่ขาย (กำไรบนกระดาษ ตามราคาล่าสุด)', unreal || 0), ...line('ปันผลที่ได้ หลังหักภาษี', divNet || 0), ...line('รวมกำไรทั้งพอร์ต' + (fx ? ` ${thb(all * fx)}` : ''), all, 'tot'));
+  };
+  $('sd-yr').addEventListener('click', (e) => { const b = e.target.closest('button[data-y]'); if (!b) return; sdYear = b.dataset.y; render(); });
   const drawYears = (realizedY) => {
     const Y = {}; const g = (y) => Y[y] || (Y[y] = { buy: 0, sell: 0, gross: 0, tax: 0, thbIn: 0, thbOut: 0 });
     db.tx.forEach((t) => {
@@ -4688,7 +4754,7 @@ dash.calc('sectors', {
 
   /* ---------- main render ---------- */
   const render = () => {
-    const { list, total, cost, realized, realizedY } = holdings(); const L = ledger();
+    const { list, total, cost, realized, realizedY, sells } = holdings(); const L = ledger();
     const cashV = L.cashOn ? L.cash : 0; const all = total + cashV;
     const pl = list.filter((x) => x.pl != null).reduce((a, x) => a + x.pl, 0);
     const setV = (id, v) => { const e = $(id); e.textContent = usd(v); e.className = 'v ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : ''); };
@@ -4752,7 +4818,7 @@ dash.calc('sectors', {
       const ul = el('ul'); outs.forEach((o) => ul.append(el('li', null, `${o.sym} ตอนนี้ ${(o.now * 100).toFixed(1)}% เป้า ${(o.tgt * 100).toFixed(1)}%: ${o.act}`))); al.append(ul);
     }
     drawDca(list, plan, bought, chk, amt, amtUsd); drawCheck(list, chk);
-    drawTx(); drawCal(list); drawGoal(all); drawYears(realizedY); drawGrowth();
+    drawTx(); drawCal(list); drawGoal(all); drawYears(realizedY); drawGrowth(); drawSold(sells, pl, L.divNet, realized);
   };
   const drawDca = (list, plan, bought, chk, amt, amtUsd) => {
     const P = period(); const box = $('dca-list'); box.replaceChildren(); const nb = $('dca-new'); nb.replaceChildren();
@@ -5394,7 +5460,7 @@ dash.calc('sectors', {
 /* auto-update: GitHub Pages lets phones cache the page ~10 min. build.py writes docs/version.json and BUILD below;
    when they differ, reload once through a fresh URL so the new page shows without a manual refresh. */
 (() => {
-  const BUILD = '6c60ecec2a'; window.VG_BUILD = BUILD;
+  const BUILD = '4ccf527b4e'; window.VG_BUILD = BUILD;
   try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* ignore */ }
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !j.v || j.v === BUILD) return;
