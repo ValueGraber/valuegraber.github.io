@@ -12,6 +12,14 @@ service cloud.firestore {
     match /business/{uid}   { allow read, write: if owner(uid); }
     match /money/{uid}      { allow read, write: if owner(uid); }
 
+    // ValueGrab "ย้ายข้อมูลไปอีกเครื่อง": an encrypted copy waits here under a hash of an 8-letter code, then the receiver deletes it.
+    // Get by exact id only (no listing), so a slot can only be found by someone who has the code.
+    match /transfer/{id} {
+      allow get, delete: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.keys().hasOnly(['xf', 'd', 'iv', 'z', 'exp', 'from'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 1000000;
+    }
+
     // Diet app (/diet): profile at diet/{uid}, days and weeks below it
     match /diet/{uid} {
       allow read, write: if owner(uid);

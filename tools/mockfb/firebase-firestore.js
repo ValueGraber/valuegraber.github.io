@@ -9,3 +9,4 @@ export const onSnapshot = (r, cb) => { const h = (e) => { if (e.key === K(r)) cb
 
 export const runTransaction = async (f, fn) => fn({ get: async (r) => snap(r), set: (r, d) => { localStorage.setItem(K(r), JSON.stringify(d)); window.__writes = (window.__writes || 0) + 1; } });
 export const getDocFromServer = (r) => getDoc(r);
+export const deleteDoc = async (r) => { localStorage.removeItem('fs:' + r.path); };

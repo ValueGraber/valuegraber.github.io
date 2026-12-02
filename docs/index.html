@@ -1357,7 +1357,7 @@ details.how .sec-note { margin: 6px 0 0; }
     <div class="pf-actions" style="margin:0"><button class="btn-solid" id="bk-export" type="button">ดาวน์โหลดไฟล์สำรอง</button>
       <label class="btn-line" style="cursor:pointer">กู้คืนจากไฟล์<input id="bk-import" type="file" hidden></label></div>
     <span class="pf-hint" id="bk-msg" role="status"></span>
-    <div class="xfer"><div><b>ย้ายข้อมูลไปอีกเครื่อง ไม่ต้องใช้ไฟล์</b><p class="pf-hint">เครื่องที่มีข้อมูลกด "ส่ง" จะได้รหัส 8 ตัว อีกเครื่องกด "รับ" แล้วพิมพ์รหัสนั้น ไม่ต้องล็อกอิน รหัสใช้ได้ครั้งเดียว ภายใน 30 นาที</p></div>
+    <div class="xfer"><div><b>ย้ายข้อมูลไปอีกเครื่อง ไม่ต้องใช้ไฟล์</b><p class="pf-hint">ส่งผ่านฐานข้อมูลของ ValueGrab เอง เครื่องที่มีข้อมูลกด "ส่ง" จะได้รหัส 8 ตัว อีกเครื่องกด "รับ" แล้วพิมพ์รหัสนั้น ไม่ต้องล็อกอิน รหัสใช้ได้ครั้งเดียว ภายใน 30 นาที</p></div>
       <div class="pf-actions" style="margin:0"><button class="btn-solid" id="xf-send" type="button">ส่งข้อมูลเครื่องนี้</button><button class="btn-line" id="xf-get" type="button">รับข้อมูลจากอีกเครื่อง</button></div>
       <div class="xf-code" id="xf-code" hidden></div><span class="pf-hint" id="xf-msg" role="status"></span></div>
   </section>
@@ -5479,7 +5479,7 @@ dash.calc('sectors', {
 /* auto-update: GitHub Pages lets phones cache the page ~10 min. build.py writes docs/version.json and BUILD below;
    when they differ, reload once through a fresh URL so the new page shows without a manual refresh. */
 (() => {
-  const BUILD = '98b65bad22'; window.VG_BUILD = BUILD;
+  const BUILD = 'ed69f9309d'; window.VG_BUILD = BUILD;
   try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* ignore */ }
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !j.v || j.v === BUILD) return;
@@ -7812,8 +7812,8 @@ if (FB && window.VGPort) {
     const [{ initializeApp }, A, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
     const app = initializeApp(FB); const auth = A.getAuth(app); auth.languageCode = 'th'; const fs = F.getFirestore(app);
     /* device-to-device move without a file or an account: the sending device encrypts the one-file backup with a key made from an
-       8-letter code and leaves it at gardens/xf-<hash of code> (a path every signed-in device may get/create/update; the durian app's
-       anonymous sign-in makes this work signed out too). The receiving device types the code, decrypts, loads, and blanks the slot.
+       8-letter code and leaves it at transfer/<hash of code> (ValueGrab's own collection, rule in firestore.rules; anonymous sign-in
+       makes it work signed out). The receiving device types the code, decrypts, loads, and deletes the slot.
        A separate Firebase app instance holds that anonymous sign-in, so the account sign-in above is never touched. */
     (() => { let X = null;
       const xapp = async () => { if (X) return X; const a2 = initializeApp(FB, 'xfer'), au = A.getAuth(a2); if (!au.currentUser) await A.signInAnonymously(au); X = F.getFirestore(a2); return X; };
@@ -7826,7 +7826,7 @@ if (FB && window.VGPort) {
       const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
       const pipe = async (u, T) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new T('gzip'))).arrayBuffer());
       const keyOf = async (code) => crypto.subtle.importKey('raw', await sha('vg-xfer-key:' + code), 'AES-GCM', false, ['encrypt', 'decrypt']);
-      const slot = async (code) => F.doc(await xapp(), 'gardens', 'xf-' + hex(await sha('vg-xfer-id:' + code)).slice(0, 40));
+      const slot = async (code) => F.doc(await xapp(), 'transfer', hex(await sha('vg-xfer-id:' + code)).slice(0, 40));
       const say = (t, bad) => { $('xf-msg').textContent = t; $('xf-msg').className = bad ? 'pf-err' : 'pf-hint'; };
       $('xf-send').addEventListener('click', async () => { const btn = $('xf-send'); btn.disabled = true; say('กำลังเตรียมข้อมูล…'); $('xf-code').hidden = true;
         try { const code = newCode(); let u = new TextEncoder().encode(JSON.stringify(window.VGBackup.make())); let z = 0;
@@ -7836,7 +7836,7 @@ if (FB && window.VGPort) {
           await F.setDoc(await slot(code), { xf: 1, d, iv: b64(iv), z, exp: Date.now() + 30 * 60e3, from: navigator.platform || '' });
           $('xf-code').textContent = code.slice(0, 4) + '-' + code.slice(4); $('xf-code').hidden = false;
           say('ส่งแล้ว ไปที่อีกเครื่อง กด "รับข้อมูลจากอีกเครื่อง" แล้วพิมพ์รหัสนี้ (ใช้ได้ 30 นาที)');
-        } catch (e) { console.warn(e); say('ส่งไม่สำเร็จ: ' + (e.code || e.message) + ' เช็คอินเทอร์เน็ตแล้วลองใหม่', true); }
+        } catch (e) { console.warn(e); say(e.code === 'permission-denied' ? 'ส่งไม่ได้ เพราะกฎ Firebase ยังไม่มีส่วน transfer ให้วางกฎชุดใหม่ใน Firebase console ก่อน' : 'ส่งไม่สำเร็จ: ' + (e.code || e.message) + ' เช็คอินเทอร์เน็ตแล้วลองใหม่', true); }
         btn.disabled = false; });
       $('xf-get').addEventListener('click', async () => { const code = norm(prompt('พิมพ์รหัส 8 ตัวที่ขึ้นในอีกเครื่อง')); if (!code) return;
         if (code.length !== 8) return say('รหัสต้องมี 8 ตัว ลองพิมพ์ใหม่', true);
@@ -7849,9 +7849,9 @@ if (FB && window.VGPort) {
           const j = JSON.parse(new TextDecoder().decode(u));
           const n = (window.VGBackup.count ? window.VGBackup.count(j) : '');
           await window.VGBackup.load(j, `อีกเครื่อง${n ? ' (' + n + ')' : ''} ที่ส่งมา`);
-          await F.setDoc(ref, { xf: 0, d: '', exp: 0 }).catch(() => {});
+          await F.deleteDoc(ref).catch(() => {});
           say($('bk-msg').textContent || 'รับข้อมูลแล้ว');
-        } catch (e) { console.warn(e); say('รับไม่สำเร็จ: ' + (e.name === 'OperationError' ? 'รหัสไม่ถูกต้อง' : (e.code || e.message)), true); } });
+        } catch (e) { console.warn(e); say(e.code === 'permission-denied' ? 'รับไม่ได้ เพราะกฎ Firebase ยังไม่มีส่วน transfer ให้วางกฎชุดใหม่ใน Firebase console ก่อน' : 'รับไม่สำเร็จ: ' + (e.name === 'OperationError' ? 'รหัสไม่ถูกต้อง' : (e.code || e.message)), true); } });
     })();
     const st = {}; Object.keys(STORES).forEach((k) => { st[k] = { ref: null, unsub: null, timer: null, ok: false, err: null }; });
     const drawErr = () => status('ข้อมูลจะตรงกันทุกเครื่องที่ล็อกอินบัญชีนี้');
