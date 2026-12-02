@@ -349,6 +349,7 @@ tr.editing td { background: var(--jade-soft); }
 .acct p { margin: 2px 0 0; color: var(--ink-2); font-size: 15px; }
 .acct-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .a-diag { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; line-height: 1.6; } .a-diag b { display: block; margin-top: 6px; } .a-diag .bad { color: var(--brick); }
+.a-outwarn { margin: 0 0 10px; font-weight: 600; } .a-ver { margin: 2px 0 0; font-size: 12.5px; }
 .a-rescue { margin-top: 12px; } .a-rescue summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .a-rescue-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line, rgba(127,127,127,.25)); }
 .a-rescue-row p { margin: 2px 0 0; }
@@ -1308,6 +1309,7 @@ details.how .sec-note { margin: 6px 0 0; }
   <nav class="tabs" role="tablist" aria-label="เมนู"><button type="button" role="tab" data-v="home" aria-selected="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><span>หน้าแรก</span></button><button type="button" role="tab" data-v="money" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.3"/></svg><span>เงิน</span></button><button type="button" role="tab" data-v="invest" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18 9.5 12l4 3.5L20 8"/><path d="M15 8h5v5"/></svg><span>ลงทุน</span></button><button type="button" role="tab" data-v="biz" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1.2 10.5H5.2L4 9Z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/></svg><span>ธุรกิจ</span></button></nav>
   <section class="acct" id="acct" hidden>
     <div id="acct-out">
+      <p class="pf-err a-outwarn" id="a-outwarn" hidden></p>
       <div class="acct-row"><div><b>ล็อกอินเพื่อซิงค์ข้อมูลทั้งหมดข้ามมือถือและคอม</b><p>ไม่ล็อกอินก็ใช้ได้ แต่ข้อมูลจะอยู่แค่ในเครื่องนี้ แต่ละบัญชีเห็นเฉพาะข้อมูลของตัวเอง</p></div>
         <div class="acct-btns"><button class="btn-solid" id="a-google" type="button">เข้าสู่ระบบด้วย Google</button><button class="btn-line" id="a-mail-open" type="button">ใช้อีเมล</button></div></div>
       <form class="acct-mail" id="a-mail" hidden autocomplete="on">
@@ -1319,7 +1321,7 @@ details.how .sec-note { margin: 6px 0 0; }
       </form>
     </div>
     <div id="acct-in" class="acct-row" hidden>
-      <div><b><span class="dot"></span>ซิงค์กับบัญชี <span id="a-who"></span></b><p id="a-state">ข้อมูลจะตรงกันทุกเครื่องที่ล็อกอินบัญชีนี้</p></div>
+      <div><b><span class="dot"></span>ซิงค์กับบัญชี <span id="a-who"></span></b><p class="pf-hint a-ver" id="a-ver"></p><p id="a-state">ข้อมูลจะตรงกันทุกเครื่องที่ล็อกอินบัญชีนี้</p></div>
       <div class="acct-btns"><button class="btn-line" id="a-out" type="button">ออกจากระบบ</button><button class="btn-line" id="a-diag-go" type="button">ตรวจการซิงค์</button><button class="btn-line" id="a-take" type="button">ใช้ข้อมูลในบัญชีทับเครื่องนี้</button><button class="btn-line" id="a-force" type="button">ใช้ข้อมูลเครื่องนี้ทับทุกเครื่อง</button></div>
     </div>
     <div class="pf-hint" id="a-msg" role="status"></div>
@@ -5541,7 +5543,8 @@ if (FB && window.VGPort) {
       pull(k).catch((e) => console.warn(e)).then(() => { if (s.fail) push(k); }); }); };
     /* safety net: phones can keep a dead connection that reports nothing, so read the account copy every minute while the app is on screen */
     setInterval(() => { if (uidNow && document.visibilityState === 'visible' && navigator.onLine !== false) wake(); }, 60000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') away = Date.now(); else if (away && Date.now() - away > 20e3) wake(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') away = Date.now(); else if (away && Date.now() - away > 3e3) wake(); });
+    window.addEventListener('focus', () => { if (uidNow) wake(); });
     window.addEventListener('online', wake); window.addEventListener('pageshow', (e) => { if (e.persisted) wake(); });
     document.addEventListener('vg:watch', () => push('portfolios'));
 
@@ -5572,6 +5575,10 @@ if (FB && window.VGPort) {
       Object.values(st).forEach((s) => { if (s.unsub) s.unsub(); clearTimeout(s.retry); s.unsub = null; s.ref = null; s.ok = false; s.err = null; s.tries = 0; });
       $('acct-out').hidden = !!u; $('acct-in').hidden = !u;
       uidNow = u ? u.uid : '';
+      /* signed out but holding data: say plainly that nothing syncs, so a phone left signed out is not mistaken for a sync failure */
+      const n = Object.values(STORES).reduce((a, S) => a + (S.local().n || 0), 0);
+      $('a-outwarn').hidden = !!u || !n; $('a-outwarn').textContent = `เครื่องนี้ยังไม่ได้ล็อกอิน ข้อมูล ${n} รายการในเครื่องนี้จึงไม่ซิงค์กับเครื่องอื่น ล็อกอินบัญชีเดียวกับอีกเครื่องเพื่อซิงค์`;
+      $('a-ver').textContent = u ? `รหัสบัญชี ${u.uid.slice(-4).toUpperCase()} · เวอร์ชันแอป ${String(window.VG_BUILD || '').slice(0, 6)} (สองเครื่องต้องตรงกันทั้งคู่)` : '';
       if (!u) return;
       $('a-who').textContent = u.email || u.displayName || 'ของคุณ'; msg(''); status('กำลังโหลดข้อมูลจากบัญชี…');
       const notes = []; for (const k of Object.keys(STORES)) { const n = await attach(k, u.uid); if (n) notes.push(n); }
