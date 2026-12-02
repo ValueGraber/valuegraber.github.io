@@ -846,6 +846,9 @@ body.slip-open { overflow: hidden; }
 .hlink.neg { color: var(--brick); display: block; margin-top: 6px; text-align: left; }
 .home-data { margin-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px 18px; }
 .home-data p { margin: 2px 0 0; } #bk-msg:empty { display: none; } #bk-msg { flex-basis: 100%; }
+.xfer { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px; }
+.xf-code { flex-basis: 100%; font: 600 32px/1.2 var(--mono, ui-monospace, monospace); letter-spacing: .12em; text-align: center; padding: 14px; border: 2px dashed var(--line); border-radius: 12px; }
+#xf-msg { flex-basis: 100%; } #xf-msg:empty { display: none; }
 .crow { display: grid; grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.6fr) auto; gap: 14px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--line); }
 .crow:first-child { border-top: 0; }
 .crow .cpx b { display: block; font-size: 17px; font-weight: 600; } .crow .cpx small, .crow .cst small { font-size: 13px; }
@@ -1354,6 +1357,9 @@ details.how .sec-note { margin: 6px 0 0; }
     <div class="pf-actions" style="margin:0"><button class="btn-solid" id="bk-export" type="button">ดาวน์โหลดไฟล์สำรอง</button>
       <label class="btn-line" style="cursor:pointer">กู้คืนจากไฟล์<input id="bk-import" type="file" hidden></label></div>
     <span class="pf-hint" id="bk-msg" role="status"></span>
+    <div class="xfer"><div><b>ย้ายข้อมูลไปอีกเครื่อง ไม่ต้องใช้ไฟล์</b><p class="pf-hint">เครื่องที่มีข้อมูลกด "ส่ง" จะได้รหัส 8 ตัว อีกเครื่องกด "รับ" แล้วพิมพ์รหัสนั้น ไม่ต้องล็อกอิน รหัสใช้ได้ครั้งเดียว ภายใน 30 นาที</p></div>
+      <div class="pf-actions" style="margin:0"><button class="btn-solid" id="xf-send" type="button">ส่งข้อมูลเครื่องนี้</button><button class="btn-line" id="xf-get" type="button">รับข้อมูลจากอีกเครื่อง</button></div>
+      <div class="xf-code" id="xf-code" hidden></div><span class="pf-hint" id="xf-msg" role="status"></span></div>
   </section>
 </div>
   <div id="view-scan">
@@ -5220,10 +5226,27 @@ dash.calc('sectors', {
     else if (has) { t.textContent = 'ยังไม่เคยสำรองข้อมูล แนะนำให้ดาวน์โหลดไฟล์สำรองเก็บไว้ แม้จะล็อกอินซิงค์อยู่แล้วก็ตาม'; }
     if ((has && !last) || days >= 30) t.className = 'pf-err';
   };
+  /* one-file backup: make() builds it, load() puts it back (asks first, then pushes every store up if signed in). Used by the file buttons and by "ส่ง/รับข้อมูลจากอีกเครื่อง" */
+  window.VGBackup = {
+    count: (j) => { const p = j.portfolio || {}; return `หุ้น ${(p.tx || []).length} รายการ · ทอง ${((p.gt || {}).tx || []).length + ((p.spot || {}).tx || []).length} · เงิน ${((j.money || {}).entries || []).length} · ธุรกิจ ${((j.business || {}).entries || []).length}`; },
+    make: () => { const d = new Date(); return { app: 'ValueGrab-all', version: 1, saved: d.toISOString(), portfolio: { ...(window.VGPort ? window.VGPort.get() : {}), watch: window.VGWatch ? window.VGWatch.get() : [], ...(window.VGTrade ? { spot: window.VGTrade.trade() } : {}), ...(window.VGGT ? { gt: window.VGGT.get() } : {}) },
+      business: window.VGBiz ? window.VGBiz.get() : {}, money: window.VGMoney ? window.VGMoney.get() : {}, prefs: window.VGPrefs ? window.VGPrefs.all() : {} }; },
+    load: async (j, from) => {
+        if (j.app !== 'ValueGrab-all' || !j.portfolio || !j.business || !j.money) throw new Error('bad');
+        if (!confirm(`กู้คืนข้อมูลจาก${from || 'ไฟล์ที่สำรอง'}เมื่อ ${new Date(j.saved).toLocaleString('th-TH')}? ข้อมูลปัจจุบันในเครื่องนี้ (และในบัญชี ถ้าล็อกอินอยู่) จะถูกแทนที่ทั้งหมด`)) return;
+        const p = j.portfolio; if (window.VGPort) window.VGPort.replace({ tx: Array.isArray(p.tx) ? p.tx : [], targets: p.targets || {}, band: p.band || 5 });
+        if (window.VGWatch && Array.isArray(p.watch)) window.VGWatch.set(p.watch.filter((x) => typeof x === 'string'));
+        if (window.VGTrade && p.spot) window.VGTrade.replace(p.spot); if (window.VGGT && p.gt) window.VGGT.replace(p.gt);
+        if (window.VGBiz) window.VGBiz.replace(j.business); if (window.VGMoney) window.VGMoney.replace(j.money); if (window.VGPrefs && j.prefs) window.VGPrefs.replaceAll(j.prefs);
+        let up = '';
+        if (window.VGSync && window.VGSync.on()) { for (const k of ['portfolios', 'business', 'money']) { try { if (window.VGSync.on(k)) await window.VGSync.force(k); } catch (er) { console.warn(er); up = ' แต่ส่งขึ้นบัญชีไม่สำเร็จ ลองกด "ใช้ข้อมูลเครื่องนี้ทับทุกเครื่อง" อีกครั้ง'; } } }
+        $('bk-msg').textContent = 'กู้คืนข้อมูลเรียบร้อยแล้ว' + (window.VGSync && window.VGSync.on() && !up ? ' และส่งขึ้นบัญชีแล้ว' : '') + up; render();
+
+    },
+  };
   $('bk-export').addEventListener('click', () => {
     const d = new Date(); const day = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    const all = { app: 'ValueGrab-all', version: 1, saved: d.toISOString(), portfolio: { ...(window.VGPort ? window.VGPort.get() : {}), watch: window.VGWatch ? window.VGWatch.get() : [], ...(window.VGTrade ? { spot: window.VGTrade.trade() } : {}), ...(window.VGGT ? { gt: window.VGGT.get() } : {}) },
-      business: window.VGBiz ? window.VGBiz.get() : {}, money: window.VGMoney ? window.VGMoney.get() : {}, prefs: window.VGPrefs ? window.VGPrefs.all() : {} };
+    const all = window.VGBackup.make();
     const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(all)], { type: 'application/json' })); a.download = `valuegrab-backup-${day}.json`; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000); try { localStorage.setItem(BK, d.toISOString()); } catch (e) { /* ignore */ }
     $('bk-msg').textContent = 'ดาวน์โหลดไฟล์สำรองแล้ว'; drawBk();
@@ -5232,15 +5255,7 @@ dash.calc('sectors', {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
     try {
       const j = JSON.parse(await f.text());
-      if (j.app !== 'ValueGrab-all' || !j.portfolio || !j.business || !j.money) throw new Error('bad');
-      if (!confirm(`กู้คืนข้อมูลจากไฟล์ที่สำรองเมื่อ ${new Date(j.saved).toLocaleString('th-TH')}? ข้อมูลปัจจุบันในเครื่องนี้ (และในบัญชี ถ้าล็อกอินอยู่) จะถูกแทนที่ทั้งหมด`)) return;
-      const p = j.portfolio; if (window.VGPort) window.VGPort.replace({ tx: Array.isArray(p.tx) ? p.tx : [], targets: p.targets || {}, band: p.band || 5 });
-      if (window.VGWatch && Array.isArray(p.watch)) window.VGWatch.set(p.watch.filter((x) => typeof x === 'string'));
-      if (window.VGTrade && p.spot) window.VGTrade.replace(p.spot); if (window.VGGT && p.gt) window.VGGT.replace(p.gt);
-      if (window.VGBiz) window.VGBiz.replace(j.business); if (window.VGMoney) window.VGMoney.replace(j.money); if (window.VGPrefs && j.prefs) window.VGPrefs.replaceAll(j.prefs);
-      let up = '';
-      if (window.VGSync && window.VGSync.on()) { for (const k of ['portfolios', 'business', 'money']) { try { if (window.VGSync.on(k)) await window.VGSync.force(k); } catch (er) { console.warn(er); up = ' แต่ส่งขึ้นบัญชีไม่สำเร็จ ลองกด "ใช้ข้อมูลเครื่องนี้ทับทุกเครื่อง" อีกครั้ง'; } } }
-      $('bk-msg').textContent = 'กู้คืนข้อมูลเรียบร้อยแล้ว' + (window.VGSync && window.VGSync.on() && !up ? ' และส่งขึ้นบัญชีแล้ว' : '') + up; render();
+      await window.VGBackup.load(j, 'ไฟล์ที่สำรอง');
     } catch (e) { $('bk-msg').textContent = 'ไฟล์นี้ไม่ใช่ไฟล์สำรองทั้งหมดของ ValueGrab'; }
   });
   /* ---------- layout: each card is a widget the person can move, resize, hide and add back ---------- */
@@ -5464,7 +5479,7 @@ dash.calc('sectors', {
 /* auto-update: GitHub Pages lets phones cache the page ~10 min. build.py writes docs/version.json and BUILD below;
    when they differ, reload once through a fresh URL so the new page shows without a manual refresh. */
 (() => {
-  const BUILD = '1d89e3c772'; window.VG_BUILD = BUILD;
+  const BUILD = '98b65bad22'; window.VG_BUILD = BUILD;
   try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* ignore */ }
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !j.v || j.v === BUILD) return;
@@ -7796,6 +7811,48 @@ if (FB && window.VGPort) {
   try {
     const [{ initializeApp }, A, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
     const app = initializeApp(FB); const auth = A.getAuth(app); auth.languageCode = 'th'; const fs = F.getFirestore(app);
+    /* device-to-device move without a file or an account: the sending device encrypts the one-file backup with a key made from an
+       8-letter code and leaves it at gardens/xf-<hash of code> (a path every signed-in device may get/create/update; the durian app's
+       anonymous sign-in makes this work signed out too). The receiving device types the code, decrypts, loads, and blanks the slot.
+       A separate Firebase app instance holds that anonymous sign-in, so the account sign-in above is never touched. */
+    (() => { let X = null;
+      const xapp = async () => { if (X) return X; const a2 = initializeApp(FB, 'xfer'), au = A.getAuth(a2); if (!au.currentUser) await A.signInAnonymously(au); X = F.getFirestore(a2); return X; };
+      const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const newCode = () => { const r = crypto.getRandomValues(new Uint8Array(8)); return [...r].map((x) => ABC[x % ABC.length]).join(''); };
+      const norm = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      const sha = async (t) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+      const hex = (u) => [...u].map((x) => x.toString(16).padStart(2, '0')).join('');
+      const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+      const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+      const pipe = async (u, T) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new T('gzip'))).arrayBuffer());
+      const keyOf = async (code) => crypto.subtle.importKey('raw', await sha('vg-xfer-key:' + code), 'AES-GCM', false, ['encrypt', 'decrypt']);
+      const slot = async (code) => F.doc(await xapp(), 'gardens', 'xf-' + hex(await sha('vg-xfer-id:' + code)).slice(0, 40));
+      const say = (t, bad) => { $('xf-msg').textContent = t; $('xf-msg').className = bad ? 'pf-err' : 'pf-hint'; };
+      $('xf-send').addEventListener('click', async () => { const btn = $('xf-send'); btn.disabled = true; say('กำลังเตรียมข้อมูล…'); $('xf-code').hidden = true;
+        try { const code = newCode(); let u = new TextEncoder().encode(JSON.stringify(window.VGBackup.make())); let z = 0;
+          if (window.CompressionStream) { u = await pipe(u, CompressionStream); z = 1; }
+          const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyOf(code), u));
+          const d = b64(ct); if (d.length > 950000) throw Object.assign(new Error('big'), { code: 'ข้อมูลใหญ่เกินจะส่งทางนี้ ใช้ไฟล์สำรองแทน' });
+          await F.setDoc(await slot(code), { xf: 1, d, iv: b64(iv), z, exp: Date.now() + 30 * 60e3, from: navigator.platform || '' });
+          $('xf-code').textContent = code.slice(0, 4) + '-' + code.slice(4); $('xf-code').hidden = false;
+          say('ส่งแล้ว ไปที่อีกเครื่อง กด "รับข้อมูลจากอีกเครื่อง" แล้วพิมพ์รหัสนี้ (ใช้ได้ 30 นาที)');
+        } catch (e) { console.warn(e); say('ส่งไม่สำเร็จ: ' + (e.code || e.message) + ' เช็คอินเทอร์เน็ตแล้วลองใหม่', true); }
+        btn.disabled = false; });
+      $('xf-get').addEventListener('click', async () => { const code = norm(prompt('พิมพ์รหัส 8 ตัวที่ขึ้นในอีกเครื่อง')); if (!code) return;
+        if (code.length !== 8) return say('รหัสต้องมี 8 ตัว ลองพิมพ์ใหม่', true);
+        say('กำลังรับข้อมูล…');
+        try { const ref = await slot(code); const x = await F.getDocFromServer(ref); const v = x.exists() ? x.data() : null;
+          if (!v || !v.d) return say('ไม่พบข้อมูลของรหัสนี้ ตรวจรหัสอีกครั้ง หรือให้อีกเครื่องกดส่งใหม่', true);
+          if (v.exp && Date.now() > v.exp) return say('รหัสนี้หมดอายุแล้ว ให้อีกเครื่องกดส่งใหม่', true);
+          let u = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, await keyOf(code), unb64(v.d)));
+          if (v.z) u = await pipe(u, DecompressionStream);
+          const j = JSON.parse(new TextDecoder().decode(u));
+          const n = (window.VGBackup.count ? window.VGBackup.count(j) : '');
+          await window.VGBackup.load(j, `อีกเครื่อง${n ? ' (' + n + ')' : ''} ที่ส่งมา`);
+          await F.setDoc(ref, { xf: 0, d: '', exp: 0 }).catch(() => {});
+          say($('bk-msg').textContent || 'รับข้อมูลแล้ว');
+        } catch (e) { console.warn(e); say('รับไม่สำเร็จ: ' + (e.name === 'OperationError' ? 'รหัสไม่ถูกต้อง' : (e.code || e.message)), true); } });
+    })();
     const st = {}; Object.keys(STORES).forEach((k) => { st[k] = { ref: null, unsub: null, timer: null, ok: false, err: null }; });
     const drawErr = () => status('ข้อมูลจะตรงกันทุกเครื่องที่ล็อกอินบัญชีนี้');
     const status = (t) => { const bad = Object.entries(st).filter(([, s]) => s.err).map(([k, s]) => s.err); $('a-state').textContent = bad.length ? bad.join(' · ') : t; };

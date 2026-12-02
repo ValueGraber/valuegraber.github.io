@@ -9,3 +9,4 @@ export const signInWithPopup = async () => set({ uid: 'g1', email: 'g@gmail.com'
 export const signOut = async () => set(null);
 export class GoogleAuthProvider {}
 export const sendPasswordResetEmail = async () => {};
+export const signInAnonymously = async (a) => { a.currentUser = a.currentUser || { uid: 'anon' + Math.random().toString(36).slice(2, 8), isAnonymous: true }; return { user: a.currentUser }; };
