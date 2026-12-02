@@ -1320,7 +1320,7 @@ details.how .sec-note { margin: 6px 0 0; }
     </div>
     <div id="acct-in" class="acct-row" hidden>
       <div><b><span class="dot"></span>ซิงค์กับบัญชี <span id="a-who"></span></b><p id="a-state">ข้อมูลจะตรงกันทุกเครื่องที่ล็อกอินบัญชีนี้</p></div>
-      <div class="acct-btns"><button class="btn-line" id="a-out" type="button">ออกจากระบบ</button><button class="btn-line" id="a-diag-go" type="button">ตรวจการซิงค์</button><button class="btn-line" id="a-force" type="button">ใช้ข้อมูลเครื่องนี้ทับทุกเครื่อง</button></div>
+      <div class="acct-btns"><button class="btn-line" id="a-out" type="button">ออกจากระบบ</button><button class="btn-line" id="a-diag-go" type="button">ตรวจการซิงค์</button><button class="btn-line" id="a-take" type="button">ใช้ข้อมูลในบัญชีทับเครื่องนี้</button><button class="btn-line" id="a-force" type="button">ใช้ข้อมูลเครื่องนี้ทับทุกเครื่อง</button></div>
     </div>
     <div class="pf-hint" id="a-msg" role="status"></div>
     <div class="a-diag" id="a-diag" hidden></div>
@@ -5622,6 +5622,19 @@ if (FB && window.VGPort) {
       box.replaceChildren(mk('div', null, lines[0]), ...rows.map(([a, b, bad]) => { const d = mk('div', bad ? 'bad' : null); d.append(mk('b', null, a), b); return d; }),
         mk('b', null, 'ซิงค์ใหม่ตอนนี้: ' + (fixed.join(' · ') || 'ยังไม่ได้ล็อกอิน')));
       drawErr(); });
+    /* the other way round: this device takes the account copy as it is (e.g. the copy another device just pushed with "ทับทุกเครื่อง"); this device's own copy goes to rescue */
+    $('a-take').addEventListener('click', async () => {
+      const on = Object.keys(STORES).filter((k) => st[k] && st[k].ref);
+      if (!on.length) return msg('ยังไม่ได้เชื่อมบัญชี ล็อกอินก่อน', true);
+      msg('กำลังอ่านข้อมูลจากบัญชี…'); const got = {}; let bad = '';
+      for (const k of on) { try { const x = await F.getDocFromServer(st[k].ref); got[k] = x.exists() ? strip(x.data()) : null; } catch (e) { bad += ` ${STORES[k].label} (${e.code || e.message})`; } }
+      if (bad) return msg('อ่านข้อมูลจากบัญชีไม่ได้:' + bad + ' เช็คอินเทอร์เน็ตแล้วลองใหม่', true);
+      const ks = on.filter((k) => got[k]); if (!ks.length) return msg('ในบัญชียังไม่มีข้อมูล', true);
+      if (!confirm(`เอาข้อมูลในบัญชีมาแทนข้อมูลในเครื่องนี้\n\n${ks.map((k) => `• ${STORES[k].label}: บัญชี ${nrec(got[k])} รายการ (เครื่องนี้มี ${nrec(clean(STORES[k].payload()))})`).join('\n')}\n\nของเดิมในเครื่องนี้จะเก็บสำเนาไว้ในเมนู "กู้ข้อมูล" ทำต่อไหม?`)) return msg('');
+      for (const k of ks) { const s = st[k]; clearTimeout(s.timer); rescue(k, STORES[k].label, clean(STORES[k].payload()), 'ข้อมูลในเครื่องก่อนกด "ใช้ข้อมูลในบัญชีทับเครื่องนี้"');
+        setBase(k, got[k]); STORES[k].apply(got[k], true); s.err = null; s.fail = false; s.ok = true; if (!s.unsub) listen(k); }
+      msg('ใช้ข้อมูลในบัญชีแล้ว ' + hhmm() + ' · ' + ks.map((k) => `${STORES[k].label} ${nrec(got[k])} รายการ`).join(' · ')); drawErr();
+    });
     $('a-force').addEventListener('click', async () => {
       const on = Object.keys(STORES).filter((k) => st[k] && st[k].ok && st[k].ref);
       if (!on.length) return msg('ยังไม่ได้เชื่อมบัญชี ล็อกอินก่อน', true);
