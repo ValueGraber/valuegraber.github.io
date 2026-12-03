@@ -84,8 +84,22 @@
     const atr = (b, n = 14) => { const o = Array(b.length).fill(null); let a = 0;
       for (let i = 1; i < b.length; i++) { const tr = Math.max(b[i].h - b[i].l, Math.abs(b[i].h - b[i - 1].c), Math.abs(b[i].l - b[i - 1].c));
         a = i <= n ? a + tr / n : (a * (n - 1) + tr) / n; if (i >= n) o[i] = a; } return o; };
+    /* ADX 14 with +DI / −DI (Wilder) */
+    const adx = (b, n = 14) => { const A = Array(b.length).fill(null), PD = Array(b.length).fill(null), MD = Array(b.length).fill(null); let tr = 0, pm = 0, mm = 0, ax = 0, k = 0;
+      for (let i = 1; i < b.length; i++) { const up = b[i].h - b[i - 1].h, dn = b[i - 1].l - b[i].l, p = up > dn && up > 0 ? up : 0, m = dn > up && dn > 0 ? dn : 0;
+        const t = Math.max(b[i].h - b[i].l, Math.abs(b[i].h - b[i - 1].c), Math.abs(b[i].l - b[i - 1].c));
+        if (i <= n) { tr += t; pm += p; mm += m; } else { tr = tr - tr / n + t; pm = pm - pm / n + p; mm = mm - mm / n + m; }
+        if (i < n) continue; const pdi = tr ? (100 * pm) / tr : 0, mdi = tr ? (100 * mm) / tr : 0, dx = pdi + mdi ? (100 * Math.abs(pdi - mdi)) / (pdi + mdi) : 0; PD[i] = pdi; MD[i] = mdi;
+        k++; ax = k <= n ? ax + dx / n : (ax * (n - 1) + dx) / n; if (k >= n) A[i] = ax; } return { A, PD, MD }; };
+    /* higher-timeframe trend for every 1h bar: 4h / 1d bars fetched from Binance (htf.h4 / htf.d1) plus complete buckets built from the 1h bars,
+       trend = close > EMA 50 > EMA 200 (up, +1) or close < EMA 50 < EMA 200 (down, −1), else 0; a 1h bar sees only higher bars that had closed by its own close */
+    const htfDir = (b, ext, ms) => { const per = ms / 3600e3, m = new Map(); (ext || []).forEach((x) => m.set(x.t, x)); const g = new Map();
+      b.forEach((x) => { const k = Math.floor(x.t / ms) * ms, o = g.get(k); if (!o) g.set(k, { t: k, o: x.o, h: x.h, l: x.l, c: x.c, n: 1 }); else { o.h = Math.max(o.h, x.h); o.l = Math.min(o.l, x.l); o.c = x.c; o.n++; } });
+      g.forEach((o, k) => { if (o.n >= per) m.set(k, o); }); const hb = [...m.values()].sort((x, y) => x.t - y.t), c = hb.map((x) => x.c), e50 = ema(c, 50), e200 = ema(c, 200);
+      const d = hb.map((x, j) => (e200[j] == null ? 0 : x.c > e50[j] && e50[j] > e200[j] ? 1 : x.c < e50[j] && e50[j] < e200[j] ? -1 : 0)); const out = []; let j = -1;
+      b.forEach((x, i) => { const T = x.t + 3600e3; while (j + 1 < hb.length && hb[j + 1].t + ms <= T) j++; out[i] = j >= 0 ? d[j] : 0; }); return out; };
     const wkend = (t) => { const d = new Date(t + 2 * 3600e3).getUTCDay(); return d === 6 || d === 0; }; /* XAUUSD closed: Sat 05:00 → Mon 05:00 Thai */
-    const ind = (b) => { const c = b.map((x) => x.c); const o = { e20: ema(c, 20), e50: ema(c, 50), e200: ema(c, 200), e480: ema(c, 480), rsi: rsi(c), r2: rsi(c, 2), atr: atr(b), pdh: [], pdl: [], hiB: [], loB: [], ah: [], al: [], ab: [], dh: [], dl: [], st: [], sd: [] };
+    const ind = (b, htf) => { const c = b.map((x) => x.c); const o = { e20: ema(c, 20), e50: ema(c, 50), e200: ema(c, 200), e480: ema(c, 480), rsi: rsi(c), r2: rsi(c, 2), atr: atr(b), pdh: [], pdl: [], hiB: [], loB: [], ah: [], al: [], ab: [], dh: [], dl: [], st: [], sd: [] };
       b.forEach((x, i) => { if (i < 20) { o.dh[i] = o.dl[i] = null; return; } let h = -Infinity, l = Infinity; for (let j = i - 20; j < i; j++) { h = Math.max(h, b[j].h); l = Math.min(l, b[j].l); } o.dh[i] = h; o.dl[i] = l; });
       { const a10 = atr(b, 10); let up = null, dn = null, dir = 1; b.forEach((x, i) => { if (a10[i] == null) { o.st[i] = null; o.sd[i] = 0; return; } const m = (x.h + x.l) / 2, u = m + 3 * a10[i], d = m - 3 * a10[i];
         up = up == null || u < up || b[i - 1].c > up ? u : up; dn = dn == null || d > dn || b[i - 1].c < dn ? d : dn; if (dir === 1 && x.c < dn) dir = -1; else if (dir === -1 && x.c > up) dir = 1; o.st[i] = dir === 1 ? dn : up; o.sd[i] = dir; }); }
@@ -99,6 +113,7 @@
         if (k !== ak) { ak = k; ah = -Infinity; al = Infinity; done = false; }
         o.ah[i] = o.al[i] = null; o.ab[i] = done;
         if (h >= 7 && h < 14) { ah = Math.max(ah, x.h); al = Math.min(al, x.l); } else if (h >= 14 && ah > -Infinity) { o.ah[i] = ah; o.al[i] = al; if (x.c > ah || x.c < al) done = true; } });
+      { const X = adx(b); o.adx = X.A; o.pdi = X.PD; o.mdi = X.MD; o.h4d = htfDir(b, htf && htf.h4, 4 * 3600e3); o.d1d = htfDir(b, htf && htf.d1, 86400e3); }
       return o; };
 
     /* signals on closed bar i — rules match docs/lab.html, where they were tested on 3 years of 1h bars with costs */
@@ -118,6 +133,29 @@
       if (x.c < I.dl[i] && p.c >= I.dl[i - 1] && I.e50[i] < I.e200[i]) return mk('sell', x.c, 1.5 * a, 2, { lvl: I.dl[i] });
       return null;
     };
+    /* s77 = XAU_SemiAuto H1 7/7 (project EA, SA101/FQ101: +0.26R a trade 2017–2026 on Exness XAUUSD M1 data, positive in every period).
+       7 checks on the closed 1h bar, all must pass: D1 trend, H4 trend, EMA 20 > 50 > 200, close within 1.5 ATR of EMA 20, RSI 52–70 (sell 30–48),
+       ADX ≥ 18 with +DI > −DI, Supertrend (10, 3) up. Exit like the EA: SL 1.8 ATR, at +1.5 ATR move SL to entry, then trail 2.5 ATR under the
+       highest high (chandelier) at every 1h close, no fixed TP. Trend on D1/H4 here = close vs EMA 50 vs EMA 200 (the EA's exact definition may differ). */
+    const score7 = (b, I, i, side) => { const u = side === 'buy', x = b[i].c, e2 = I.e20[i], e5 = I.e50[i], e9 = I.e200[i], a = I.atr[i], r = I.rsi[i], d = u ? 1 : -1;
+      const ok = [I.d1d[i] === d, I.h4d[i] === d, e9 != null && (u ? e2 > e5 && e5 > e9 : e2 < e5 && e5 < e9), a != null && Math.abs(x - e2) <= 1.5 * a,
+        r != null && (u ? r >= 52 && r <= 70 : r >= 30 && r <= 48), I.adx[i] != null && I.adx[i] >= 18 && (u ? I.pdi[i] > I.mdi[i] : I.mdi[i] > I.pdi[i]), I.sd[i] === d];
+      return { ok, n: ok.filter(Boolean).length }; };
+    const sig77 = (b, I, i) => {
+      if (i < 210 || wkend(b[i].t) || I.atr[i] == null) return null; const a = I.atr[i];
+      for (const side of ['buy', 'sell']) { if (score7(b, I, i, side).n === 7) return { ...mk(side, b[i].c, 1.8 * a, 0), tp: null, trail: 1, atr0: a }; }
+      return null; };
+    /* trailing exit for trail signals (o.sm scales the stop, o.tm the trail distance); stop checked on each bar before it moves */
+    const MAXT = 240;
+    const trailRun = (b, I, s, i, o) => { const dir = s.side === 'buy' ? 1 : -1, risk = Math.abs(s.entry - s.sl) * ((o && o.sm) || 1), tk = 2.5 * ((o && o.tm) || 1);
+      let sl = s.entry - dir * risk; const sl0 = sl; let best = s.entry, be = false;
+      for (let j = i + 1; j < b.length; j++) { const y = b[j];
+        if (dir > 0 ? y.l <= sl : y.h >= sl) return { exit: sl, exitI: j, out: sl === sl0 ? 'sl' : 'trail', sl0 };
+        if (j >= i + MAXT) return { exit: y.c, exitI: j, out: 'time', sl0 };
+        best = dir > 0 ? Math.max(best, y.h) : Math.min(best, y.l); const a = I.atr[j] || s.atr0;
+        if (!be && (best - s.entry) * dir >= 1.5 * s.atr0) be = true;
+        if (be) { const ch = best - dir * tk * a, nx = dir > 0 ? Math.max(sl, s.entry, ch) : Math.min(sl, s.entry, ch); sl = nx; } }
+      return { exit: null, exitI: null, out: null, sl0, sl }; };
     /* filters: trade only with the 20-day trend (1h EMA 480), skip the US jobs report window (first Friday, 18:00–22:00 Thai) */
     const nfpBlock = (t) => { const d = new Date(t + 7 * 3600e3), h = d.getUTCHours(); return d.getUTCDay() === 5 && d.getUTCDate() <= 7 && h >= 18 && h <= 21; };
     const filtW = (fn, set) => (b, I, i) => { const x = fn(b, I, i); if (!x) return null;
@@ -129,7 +167,8 @@
       while (i < b.length) {
         const s = fn(b, I, i); if (!s) { i++; continue; }
         const r = { ...s, i, t: b[i].t + 3600e3, out: null, exitI: null, exit: null }; const risk = Math.abs(s.entry - s.sl);
-        for (let j = i + 1; j < b.length && j <= i + MAXH; j++) {
+        if (s.trail) { const z = trailRun(b, I, s, i); r.out = z.out; r.exit = z.exit; r.exitI = z.exitI; if (z.sl != null) r.slNow = z.sl; }
+        else for (let j = i + 1; j < b.length && j <= i + MAXH; j++) {
           const y = b[j]; const hitSL = s.side === 'buy' ? y.l <= s.sl : y.h >= s.sl; const hitTP = s.side === 'buy' ? y.h >= s.tp : y.l <= s.tp;
           if (hitSL) { r.out = 'sl'; r.exit = s.sl; r.exitI = j; break; }
           if (hitTP) { r.out = 'tp'; r.exit = s.tp; r.exitI = j; break; }
@@ -158,26 +197,39 @@
     /* which side of the price each zone is on right now (the live price moves between heavy passes) */
     const srSplit = (S, p) => { const up = S.zones.filter((z) => z.lo > p).sort((x, y) => x.lo - y.lo).slice(0, 3), dn = S.zones.filter((z) => z.hi < p).sort((x, y) => y.hi - x.hi).slice(0, 3);
       return { res: up.map((z) => ({ ...z, side: 'r' })), sup: dn.map((z) => ({ ...z, side: 's' })), at: S.zones.filter((z) => z.lo <= p && z.hi >= p).map((z) => ({ ...z, side: 'in' })) }; };
-    const SIG = { dip: sigDip, brk: sigBrk };
+    const SIG = { dip: sigDip, brk: sigBrk, s77: sig77 };
     /* one full pass: indicators on closed bars + the forming bar, and every strategy's simulated trades on closed bars */
-    const all = (bars, form, set) => { const I = ind(form ? [...bars, form] : bars), SS = {}; Object.keys(SIG).forEach((k) => { SS[k] = test(bars, I, filtW(SIG[k], set)); }); return { I, SS }; };
-    return { ema, rsi, atr, wkend, ind, mk, sigDip, sigBrk, autoSR, srSplit, nfpBlock, filtW, test, all, SIG };
+    const all = (bars, form, set, htf) => { const I = ind(form ? [...bars, form] : bars, htf), SS = {}; Object.keys(SIG).forEach((k) => { SS[k] = test(bars, I, filtW(SIG[k], set)); }); return { I, SS }; };
+    return { ema, rsi, atr, wkend, ind, mk, sigDip, sigBrk, sig77, score7, trailRun, autoSR, srSplit, nfpBlock, filtW, test, all, SIG };
   };
-  const { ema, rsi, atr, wkend, ind, sigDip, sigBrk, autoSR, srSplit, nfpBlock, filtW, test } = CALC();
+  const { ema, rsi, atr, wkend, ind, sigDip, sigBrk, sig77, score7, trailRun, autoSR, srSplit, nfpBlock, filtW, test } = CALC();
   const filt = (fn) => filtW(fn, D.set);
   const STRATS = {
     dip: { name: 'ย่อในเทรนด์ (RSI 2)', fn: sigDip, why: (s) => (s.side === 'buy' ? `เทรนด์ใหญ่ขาขึ้น ราคาย่อลงแรงจน RSI 2 เหลือ ${Math.round(s.r)} มักเด้งกลับในไม่กี่ชั่วโมง` : `เทรนด์ใหญ่ขาลง ราคาเด้งแรงจน RSI 2 ขึ้นไป ${Math.round(s.r)} มักโดนขายกลับ`),
       wait: (I, i) => { const up = bars[i].c > I.e480[i] && I.e50[i] > I.e200[i], dn = bars[i].c < I.e480[i] && I.e50[i] < I.e200[i], r = Math.round(I.r2[i]);
         return up ? `เทรนด์ใหญ่ขาขึ้น (ราคาเหนือเส้น 20 วัน ${px(I.e480[i])}) รอ RSI 2 ลงต่ำกว่า 8 แล้วซื้อ ตอนนี้ ${r}` : dn ? `เทรนด์ใหญ่ขาลง (ราคาใต้เส้น 20 วัน ${px(I.e480[i])}) รอ RSI 2 ขึ้นเกิน 92 แล้วขาย ตอนนี้ ${r}` : 'เทรนด์ใหญ่ยังไม่ชัด (เส้นสั้นกับเส้นยาวขัดกัน) ระบบนี้งดเทรด'; } },
+    s77: { name: 'คะแนน 7/7 (EA)', fn: sig77, why: () => 'ผ่านครบ 7 ข้อของ XAU_SemiAuto',
+      wait: () => 'ยังไม่ครบ 7/7 รอแท่ง 1 ชม. ถัดไป (ดูตารางด้านล่างว่าขาดข้อไหน)' },
     brk: { name: 'เบรกกรอบ 20 ชม.', fn: sigBrk, lines: (I) => [I.dh, I.dl], why: (s) => `ราคาปิด${s.side === 'buy' ? 'ทะลุจุดสูงสุด' : 'หลุดจุดต่ำสุด'}ของ 20 ชม. ที่ผ่านมา (${px(s.lvl)}) ไปทางเดียวกับเทรนด์ (EMA 50 ${s.side === 'buy' ? 'เหนือ' : 'ใต้'} EMA 200)`,
       wait: (I, i) => { const up = I.e50[i] > I.e200[i]; return `กรอบ 20 ชม. ${px(I.dl[i])}–${px(I.dh[i])} (เส้นประสีทอง) · เทรนด์${up ? 'ขึ้น รอแท่งปิดเหนือ ' + px(I.dh[i]) + ' แล้วซื้อ' : 'ลง รอแท่งปิดใต้ ' + px(I.dl[i]) + ' แล้วขาย'} · ดูแท่งที่ปิด 14:00–01:00 น.`; } },
   };
+  const T7 = ['เทรนด์ D1', 'เทรนด์ H4', 'EMA 20 / 50 / 200 เรียงตามทาง', 'ห่าง EMA 20 ไม่เกิน 1.5 ATR', 'RSI ในช่วง', 'ADX ≥ 18 และ DI ไปทางเดียวกัน', 'Supertrend ไปทางเดียวกัน'];
+  const v7 = (I, i, side) => { const u = side === 'buy', a = I.atr[i] || 1;
+    return [`${I.d1d[i] > 0 ? 'ขาขึ้น' : I.d1d[i] < 0 ? 'ขาลง' : 'ไม่ชัด'}`, `${I.h4d[i] > 0 ? 'ขาขึ้น' : I.h4d[i] < 0 ? 'ขาลง' : 'ไม่ชัด'}`, `${px(I.e20[i])} / ${px(I.e50[i])} / ${px(I.e200[i])}`,
+      `ห่าง ${(Math.abs(bars[Math.min(i, bars.length - 1)].c - I.e20[i]) / a).toFixed(2)} ATR`, `RSI ${Math.round(I.rsi[i])} (ต้อง ${u ? '52–70' : '30–48'})`,
+      `ADX ${Math.round(I.adx[i] || 0)} · +DI ${Math.round(I.pdi[i] || 0)} / −DI ${Math.round(I.mdi[i] || 0)}`, `Supertrend ${I.sd[i] > 0 ? 'ขึ้น' : 'ลง'}`]; };
+  /* the 7-point table for the last closed bar: both sides, which checks pass */
+  const box7 = (i) => { const w = el('div', 'gt-s7'), B = score7(bars, I, i, 'buy'), Sx = score7(bars, I, i, 'sell'), side = B.n >= Sx.n ? 'buy' : 'sell', L = side === 'buy' ? B : Sx;
+    w.append(el('p', null, `แท่งปิดล่าสุด ${hm(bars[i].t + 3600e3)}: Buy ${B.n}/7 · Sell ${Sx.n}/7 (ต้องได้ 7/7 ถึงเข้า)`));
+    const ul = el('ul', 'gt-cond'), V = v7(I, i, side); T7.forEach((t, k) => ul.append(el('li', L.ok[k] ? null : 'no', `${t}: ${V[k]}`)));
+    w.append(el('small', 'gt-ch', `เงื่อนไขฝั่ง ${side === 'buy' ? 'Buy' : 'Sell'}:`), ul); return w; };
   /* which conditions fired, with the numbers, for the signal card */
   const COND = {
+    s77: (s, J, i) => { const V = v7(J, i, s.side); return T7.map((t, k) => `${t}: ${V[k]}`); },
     dip: (s, J, i) => { const b = s.side === 'buy'; return [`ราคา ${px(s.entry)} ${b ? 'เหนือ' : 'ใต้'}เส้นเฉลี่ย 20 วัน (${px(J.e480[i])}) = เทรนด์ใหญ่${b ? 'ขึ้น' : 'ลง'}`, `EMA 50 (${px(J.e50[i])}) ${b ? 'เหนือ' : 'ใต้'} EMA 200 (${px(J.e200[i])})`, `RSI 2 = ${Math.round(J.r2[i])} ${b ? 'ต่ำกว่า 8 (ย่อแรง)' : 'สูงกว่า 92 (เด้งแรง)'}`]; },
     brk: (s, J, i) => { const b = s.side === 'buy'; return [`แท่งปิดที่ ${px(s.entry)} ${b ? 'ทะลุจุดสูงสุด' : 'หลุดจุดต่ำสุด'}ของ 20 ชม. (${px(s.lvl)}) เป็นแท่งแรก`, `EMA 50 (${px(J.e50[i])}) ${b ? 'เหนือ' : 'ใต้'} EMA 200 (${px(J.e200[i])}) = เทรนด์${b ? 'ขึ้น' : 'ลง'}`, 'แท่งปิดในช่วง 14:00–01:00 น.']; },
   };
-  const TAGS = { dip: 'RSI2', brk: 'เบรก20' };
+  const TAGS = { dip: 'RSI2', brk: 'เบรก20', s77: '7/7' };
   const OLD = { st: 'Supertrend (เลิกใช้)', smc: 'SMC (เลิกใช้)', asia: 'เบรกกรอบเอเชีย (เลิกใช้)', sweep: 'กวาดสต็อป (เลิกใช้)', ema: 'EMA ย่อ (เลิกใช้)' };
   const strat = () => (STRATS[D.set.strat] ? D.set.strat : 'dip');
   /* two books on two pages: เทรดจริง (page gt, Mon's MT5 trades) and เทรดกระดาษ (page gtpp, fake money + bots). The chart is shared. */
@@ -189,12 +241,17 @@
   const kl = (a) => ({ t: a[0], o: +a[1], h: +a[2], l: +a[3], c: +a[4] });
   const get = (u) => fetch(API + u).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
   let heavyKey = '', heavyAt = 0; const barKey = () => bars.length + ':' + (bars.length ? bars[bars.length - 1].t : 0) + ':' + (form ? form.t : 0);
-  let SR = null;
+  let SR = null, HTF = null, htfBusy = false;
+  /* closed 4h / 1d PAXG bars for the 7/7 trend checks, refreshed at most every 30 min */
+  const htfLoad = async () => { if (htfBusy || (HTF && Date.now() - HTF.at < 30 * 60e3)) return; htfBusy = true;
+    try { const [h4, d1] = await Promise.all([get('klines?symbol=PAXGUSDT&interval=4h&limit=1000'), get('klines?symbol=PAXGUSDT&interval=1d&limit=400')]);
+      const cut = (a) => { const k = a.map(kl); k.pop(); return k; }; HTF = { h4: cut(h4), d1: cut(d1), at: Date.now() }; if (bars.length) recalcBg(); } catch (e) { /* the 1h bars still give a partial trend */ }
+    htfBusy = false; };
   const after = () => { SR = null; /* support/resistance removed 2026-11-25 (autoSR kept in CALC) */ S = SS[strat()]; if (bars.length) { const a = settle(), b = autoTrade(), c = b ? settle() : false; if (a || b || c) save(); } };
-  const recalc = () => { heavyKey = barKey(); heavyAt = Date.now(); const all = form ? [...bars, form] : bars; I = ind(all); Object.keys(STRATS).forEach((k) => { SS[k] = test(bars, I, filt(STRATS[k].fn)); }); after(); };
+  const recalc = () => { heavyKey = barKey(); heavyAt = Date.now(); const all = form ? [...bars, form] : bars; htfLoad(); I = ind(all, HTF); Object.keys(STRATS).forEach((k) => { SS[k] = test(bars, I, filt(STRATS[k].fn)); }); after(); };
   /* the same pass in a background worker, so the page never stalls when a bar closes; falls back to the page if workers are unavailable */
   let WK = null, wkId = 0, wkBusy = false, wkAgain = false;
-  try { WK = new Worker(URL.createObjectURL(new Blob(['const C = (' + CALC.toString() + ')(); onmessage = (e) => { const d = e.data; try { postMessage({ id: d.id, ...C.all(d.bars, d.form, d.set) }); } catch (er) { postMessage({ id: d.id, err: String(er) }); } };'], { type: 'text/javascript' })));
+  try { WK = new Worker(URL.createObjectURL(new Blob(['const C = (' + CALC.toString() + ')(); onmessage = (e) => { const d = e.data; try { postMessage({ id: d.id, ...C.all(d.bars, d.form, d.set, d.htf) }); } catch (er) { postMessage({ id: d.id, err: String(er) }); } };'], { type: 'text/javascript' })));
     WK.onerror = () => { WK = null; wkBusy = false; }; } catch (e) { WK = null; }
   const recalcBg = () => {
     if (!WK) { recalc(); autoDraw(); return; } if (wkBusy) { wkAgain = true; return; }
@@ -202,7 +259,7 @@
     WK.onmessage = (e) => { wkBusy = false; const d = e.data;
       if (d.err || d.id !== id) { recalc(); autoDraw(); } else if (barKey() === key) { I = d.I; SS = d.SS; after(); autoDraw(); }
       if (wkAgain) { wkAgain = false; recalcBg(); } };
-    WK.postMessage({ id, bars, form, set: { htf: !!D.set.htf, nfp: !!D.set.nfp } }); };
+    htfLoad(); WK.postMessage({ id, bars, form, set: { htf: !!D.set.htf, nfp: !!D.set.nfp }, htf: HTF ? { h4: HTF.h4, d1: HTF.d1 } : null }); };
   const load = async () => { const k = (await get('klines?symbol=PAXGUSDT&interval=1h&limit=1000')).map(kl); form = k.pop() || null; bars = k; live = form ? form.c : bars[bars.length - 1].c; recalc(); loaded = true; };
   const start = async () => {
     on = true; err = ''; loadLW();
@@ -417,7 +474,7 @@
       if (d.length) out.append(el('p', 'pf-hint', `ประวัติจริงของ ${STRATS[tmFrom].name} ในกราฟที่โหลดไว้: ให้สัญญาณ ${d.length} ครั้ง ถึง TP ${d.filter((x) => x.out === 'tp').length} โดน SL ${d.filter((x) => x.out === 'sl').length} หมดเวลา ${d.filter((x) => x.out === 'time').length} · ชนะ ${Math.round((w / d.length) * 100)}% · รวม ${sgn(rs)}${Math.abs(rs).toFixed(1)}R`)); }
     out.append(el('p', 'pf-hint', 'เป็นการจำลองจากแท่งราคาในอดีต ไม่ใช่คำทำนาย ข่าวใหญ่ทำให้ราคาวิ่งต่างจากที่เคยเกิดได้'));
   };
-  const tmFill = (s, k) => { $('tm-side').value = s.side; $('tm-entry').value = ''; $('tm-sl').value = s.sl.toFixed(2); $('tm-tp').value = s.tp.toFixed(2); tmFrom = k || null;
+  const tmFill = (s, k) => { $('tm-side').value = s.side; $('tm-entry').value = ''; $('tm-sl').value = s.sl.toFixed(2); $('tm-tp').value = (s.tp ?? s.entry + (s.side === 'buy' ? 2 : -2) * Math.abs(s.entry - s.sl)).toFixed(2); tmFrom = k || null;
     goBook('gttm'); setTimeout(() => { $('gttm').scrollIntoView({ behavior: 'smooth', block: 'start' }); tmGo(); }, 120); };
   const drawRules = () => {
     const box = $('rk-today'); if (!box) return; const r = rules();
@@ -438,7 +495,10 @@
   const btRun = (b, I, fn, o) => {
     const cost = (D.set.spread || 0) + (D.set.slip || 0) + (D.set.comm || 0) / (D.set.cs || 100), out = []; let i = 60;
     while (i < b.length) {
-      const s0 = fn(b, I, i); if (!s0) { i++; continue; } const dir = s0.side === 'buy' ? 1 : -1, risk = Math.abs(s0.entry - s0.sl) * o.slMul, sl = s0.entry - dir * risk, tp = s0.entry + dir * Math.abs(s0.tp - s0.entry) * o.tpMul;
+      const s0 = fn(b, I, i); if (!s0) { i++; continue; }
+      if (s0.trail) { const z = trailRun(b, I, s0, i, { sm: o.slMul, tm: o.tpMul }); if (z.exit == null) break; const d0 = s0.side === 'buy' ? 1 : -1, rk = Math.abs(s0.entry - s0.sl) * o.slMul;
+        out.push({ t: b[i].t, R: ((z.exit - s0.entry) * d0 - cost) / rk }); i = z.exitI + 1; continue; }
+      const dir = s0.side === 'buy' ? 1 : -1, risk = Math.abs(s0.entry - s0.sl) * o.slMul, sl = s0.entry - dir * risk, tp = s0.entry + dir * Math.abs(s0.tp - s0.entry) * o.tpMul;
       let exit = null, j = i + 1;
       for (; j < b.length && j <= i + MAXH; j++) { const y = b[j]; if (dir > 0 ? y.l <= sl : y.h >= sl) { exit = sl; break; } if (dir > 0 ? y.h >= tp : y.l <= tp) { exit = tp; break; } if (j === i + MAXH) { exit = y.c; break; } }
       if (exit == null) break; out.push({ t: b[i].t, R: ((exit - s0.entry) * dir - cost) / risk }); i = j + 1;
@@ -727,10 +787,14 @@
       const hd = el('div', 'gt-sh'); hd.append(el('b', null, s.side === 'buy' ? 'สัญญาณซื้อ (Buy)' : 'สัญญาณขาย (Sell)'), el('span', 'gt-chip', 'ท่า: ' + STRATS[strat()].name)); if (s.grade) hd.append(el('span', 'gt-chip gt-g' + s.grade, 'เกรด ' + s.grade));
       card.append(hd, el('p', null, `แท่งปิด ${hm(s.t)}` + (COND[strat()] ? '' : ` · ${STRATS[strat()].why(s)}`)));
       if (COND[strat()] && s.i != null) { const ul = el('ul', 'gt-cond'); COND[strat()](s, I, s.i).forEach((t) => ul.append(typeof t === 'string' ? el('li', null, t) : el('li', t.k || null, t.t))); card.append(el('small', 'gt-ch', 'เข้าเงื่อนไขครบทุกข้อ:'), ul); }
-      const g = el('div', 'gt-lv'); [['เข้า', s.entry], ['ตัดขาดทุน (SL)', s.sl], ['ทำกำไร (TP)', s.tp]].forEach(([k, p]) => { const d = el('div'); d.append(el('small', null, k + (OFF() ? ' MT5' : '')), el('span', null, px(p + OFF()))); g.append(d); });
-      const lot = sizeLot(Math.abs(s.entry - s.sl)), rr = Math.abs(s.tp - s.entry) / Math.abs(s.entry - s.sl), risk = Math.abs(s.entry - s.sl) * (lot || 0) * D.set.cs;
-      card.append(g, el('p', 'pf-hint', lot >= 0.01 ? `lot ที่เหมาะ ${lot} (ยอมเสียไม้ละ $${f2(rules().maxLoss)}): ถ้าโดน SL เสีย ${usd(-risk)} (${thb(-risk)}) ถ้าถึง TP ได้ ${usd(risk * rr)} · TP:SL = ${rr.toFixed(2)}` : `SL ไกลเกินไปสำหรับเงินที่ยอมเสียไม้ละ $${f2(rules().maxLoss)} แม้ 0.01 lot ก็เสียเกิน`));
-      const blk = srBlock(s); if (blk) card.append(el('p', 'gt-block', `ระหว่างทางไป TP มี${s.side === 'buy' ? 'แนวต้าน' : 'แนวรับ'} ${px(blk.lo)}–${px(blk.hi)} (ราคาเคยกลับตัวตรงนี้ ${blk.n} ครั้ง) ราคาอาจชะลอหรือกลับก่อนถึง TP`));
+      const g = el('div', 'gt-lv'); [['เข้า', s.entry], ['ตัดขาดทุน (SL)', s.sl], ['ทำกำไร (TP)', s.tp]].forEach(([k, p]) => { const d = el('div'); d.append(el('small', null, k + (OFF() ? ' MT5' : '')), el('span', null, p == null ? 'ไม่ตั้ง' : px(p + OFF()))); g.append(d); });
+      if (s.trail) { const lot7 = sizeLot(Math.abs(s.entry - s.sl)), rk7 = Math.abs(s.entry - s.sl) * (lot7 || 0) * D.set.cs, dir7 = s.side === 'buy' ? 1 : -1;
+        card.append(g, el('p', 'pf-hint', (lot7 >= 0.01 ? `lot ที่เหมาะ ${lot7} (ยอมเสียไม้ละ $${f2(rules().maxLoss)}): ถ้าโดน SL เสีย ${usd(-rk7)} (${thb(-rk7)}) · ` : `SL ไกลเกินไปสำหรับเงินที่ยอมเสียไม้ละ $${f2(rules().maxLoss)} แม้ 0.01 lot ก็เสียเกิน · `)
+          + `ไม่ตั้ง TP: เมื่อราคาไปถึง ${px(s.entry + dir7 * 1.5 * s.atr0 + OFF())} (+1.5 ATR) ให้เลื่อน SL มาที่จุดเข้า จากนั้นทุกแท่ง 1 ชม. ที่ปิด เลื่อน SL ตามให้ห่างจุด${dir7 > 0 ? 'สูงสุด' : 'ต่ำสุด'} 2.5 ATR (≈ $${f2(2.5 * s.atr0)}) กำไรของระบบนี้มาจากไม้ใหญ่ไม่กี่ไม้ อย่ารีบปิด`));
+      } else {
+      const lot = sizeLot(Math.abs(s.entry - s.sl)), rr = Math.abs((s.tp ?? s.entry) - s.entry) / Math.abs(s.entry - s.sl), risk = Math.abs(s.entry - s.sl) * (lot || 0) * D.set.cs;
+      card.append(g, el('p', 'pf-hint', lot >= 0.01 ? `lot ที่เหมาะ ${lot} (ยอมเสียไม้ละ $${f2(rules().maxLoss)}): ถ้าโดน SL เสีย ${usd(-risk)} (${thb(-risk)}) ถ้าถึง TP ได้ ${usd(risk * rr)} · TP:SL = ${rr.toFixed(2)}` : `SL ไกลเกินไปสำหรับเงินที่ยอมเสียไม้ละ $${f2(rules().maxLoss)} แม้ 0.01 lot ก็เสียเกิน`)); }
+      const blk = s.tp == null ? null : srBlock(s); if (blk) card.append(el('p', 'gt-block', `ระหว่างทางไป TP มี${s.side === 'buy' ? 'แนวต้าน' : 'แนวรับ'} ${px(blk.lo)}–${px(blk.hi)} (ราคาเคยกลับตัวตรงนี้ ${blk.n} ครั้ง) ราคาอาจชะลอหรือกลับก่อนถึง TP`));
       const PB = book() === 'paper', bx = el('div', 'gt-act'); const b = el('button', 'btn-solid', 'จดไม้นี้ (เข้าใน MT5 แล้ว)'); b.type = 'button'; b.addEventListener('click', () => prefill(s));
       const b2 = el('button', 'btn-solid', 'เปิดไม้กระดาษตามสัญญาณ'); b2.type = 'button';
       const warn = el('p', 'gt-block'); warn.hidden = true;
@@ -744,7 +808,8 @@
       card.append(el('b', null, 'ยังไม่มีสัญญาณ รอก่อน'));
       if (tr && tr.wk) card.append(el('p', null, 'วันเสาร์-อาทิตย์ ตลาดทองจริงปิด ราคา PAXG ยังขยับได้ แต่ระบบไม่ให้สัญญาณ'));
       else if (tr) card.append(el('p', null, STRATS[strat()].wait(I, bars.length - 1)));
-      const prev = S[S.length - 1]; if (prev) card.append(el('p', 'pf-hint', `สัญญาณล่าสุดของท่า${STRATS[strat()].name}: ${prev.side === 'buy' ? 'ซื้อ' : 'ขาย'} ${hm(prev.t)} ที่ ${px(prev.entry)} → ${prev.out === 'tp' ? 'ถึง TP' : prev.out === 'sl' ? 'โดน SL' : prev.out === 'time' ? 'ปิดเพราะครบ 48 ชม.' : 'ยังไม่จบ'}`));
+      if (strat() === 's77' && bars.length > 210) card.append(box7(bars.length - 1));
+      const prev = S[S.length - 1]; if (prev) card.append(el('p', 'pf-hint', `สัญญาณล่าสุดของท่า${STRATS[strat()].name}: ${prev.side === 'buy' ? 'ซื้อ' : 'ขาย'} ${hm(prev.t)} ที่ ${px(prev.entry)} → ${prev.out === 'tp' ? 'ถึง TP' : prev.out === 'sl' ? 'โดน SL' : prev.out === 'time' ? 'ปิดเพราะถือครบเวลา' : prev.out === 'trail' ? `ปิดด้วย SL ที่เลื่อนตาม (${prev.R >= 0 ? '+' : ''}${prev.R.toFixed(1)}R)` : 'ยังไม่จบ'}`));
     }
     box.append(card);
     /* the other strategies: say which one has a signal so nothing is missed */
@@ -768,7 +833,7 @@
   const setOff = (v) => { if (v > 0 && live != null) { D.set.off = Math.round((v - live) * 100) / 100; D.set.offAt = Date.now(); } else { D.set.off = 0; D.set.offAt = 0; } save(); drawAll(); };
   const prefill = (s) => {
     $('gt-side').value = s ? s.side : 'buy'; $('gt-entry').value = s ? (s.entry + OFF()).toFixed(2) : live != null ? (live + OFF()).toFixed(2) : '';
-    $('gt-sl').value = s ? (s.sl + OFF()).toFixed(2) : ''; $('gt-tp').value = s ? (s.tp + OFF()).toFixed(2) : ''; if (s) { const lt = sizeLot(Math.abs(s.entry - s.sl)); if (lt >= 0.01) $('gt-lot').value = lt; } sizeHint(); $('gt-at').value = ''; $('gt-note').value = s ? 'ตามสัญญาณระบบ' : '';
+    $('gt-sl').value = s ? (s.sl + OFF()).toFixed(2) : ''; $('gt-tp').value = s && s.tp != null ? (s.tp + OFF()).toFixed(2) : ''; if (s) { const lt = sizeLot(Math.abs(s.entry - s.sl)); if (lt >= 0.01) $('gt-lot').value = lt; } sizeHint(); $('gt-at').value = ''; $('gt-note').value = s ? 'ตามสัญญาณระบบ' : '';
     $('gt-form').dataset.sig = s ? '1' : ''; $('gt-setup').value = s ? strat() : 'man'; $('gt-msg').textContent = 'แก้ราคาเข้าให้ตรงกับใน MT5 แล้วกดบันทึก';
     if (window.VGNav && window.VGNav.open) window.VGNav.open('invest', 'gt', 'gtj'); else if (window.VGNav) window.VGNav.go('scan', 'gtj');
     setTimeout(() => { const f = $('gt-form'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('gt-entry').focus(); } }, 120);
@@ -944,7 +1009,7 @@
     return { k, start, bal, net: bal - start, n: tr.length, win: tr.length ? w / tr.length : null, dd, skip, tr, eq, from: b[0].t, to: b[b.length - 1].t + 3600e3, open: list.find((x) => !x.out) };
   };
   gaRun.c = {};
-  const COLS = { dip: '--accent', brk: '--ochre' };
+  const COLS = { dip: '--accent', brk: '--ochre', s77: '--jade' };
   const drawIf = () => {
     const box = $('ga-out'); if (!box) return; if (!loaded) { box.replaceChildren(el('p', 'pf-hint', 'กำลังโหลดกราฟ…')); return; }
     if (gaSpan === 'long' && !(LB && LB.b)) gaSpan = 'recent';
@@ -1063,7 +1128,7 @@
     segOn('gt-strat', strat());
     document.querySelectorAll('#gt-strat button').forEach((b) => b.addEventListener('click', () => { D.set.strat = b.dataset.k; segOn('gt-strat', b.dataset.k); S = SS[strat()] || []; save(); drawChart(); drawNow(); }));
     document.querySelectorAll('#gt-src button').forEach((b) => b.addEventListener('click', () => { dsrc = b.dataset.k; segOn('gt-src', dsrc); selDay = null; drawDash(); }));
-    const pset = () => { $('gp-lot').value = P().lot; $('gp-start').value = P().start; $('gp-be').checked = !!P().be; Object.keys(STRATS).forEach((k) => { $('gp-a-' + k).checked = !!P().auto[k]; }); };
+    const pset = () => { $('gp-lot').value = P().lot; $('gp-start').value = P().start; $('gp-be').checked = !!P().be; Object.keys(STRATS).forEach((k) => { const c = $('gp-a-' + k); if (c) c.checked = !!P().auto[k]; }); };
     pset();
     const trade = (side) => {
       const sl0 = +$('gp-sl').value || null, tp0 = +$('gp-tp').value || null, m = $('gp-msg'), auto = $('gp-autolot').checked;
@@ -1088,7 +1153,7 @@
     [['cs-spread', 'spread'], ['cs-slip', 'slip'], ['cs-comm', 'comm']].forEach(([id, k]) => { $(id).value = D.set[k] ?? blank().set[k]; $(id).addEventListener('change', () => { const v = +$(id).value; if (v >= 0) { D.set[k] = v; save(); recalc(); drawAll(); drawLB(); } else $(id).value = D.set[k]; }); });
     [['f-htf', 'htf'], ['f-nfp', 'nfp']].forEach(([id, k]) => { $(id).checked = D.set[k] ?? blank().set[k]; $(id).addEventListener('change', () => { D.set[k] = $(id).checked; save(); if (bars.length) recalc(); drawAll(); if (LB && LB.res) lbGo(); }); });
     $('gp-buy').addEventListener('click', () => trade('buy')); $('gp-sell').addEventListener('click', () => trade('sell'));
-    Object.keys(STRATS).forEach((k) => $('gp-a-' + k).addEventListener('change', (ev) => { P().auto[k] = ev.target.checked; if (ev.target.checked) P().since[k] = Date.now(); save(); drawPaper(); }));
+    Object.keys(STRATS).forEach((k) => $('gp-a-' + k) && $('gp-a-' + k).addEventListener('change', (ev) => { P().auto[k] = ev.target.checked; if (ev.target.checked) P().since[k] = Date.now(); save(); drawPaper(); }));
     $('gp-be').addEventListener('change', (ev) => { P().be = ev.target.checked; save(); });
     $('gp-start').addEventListener('change', () => { const v = +$('gp-start').value; if (v > 0) { P().start = v; save(); drawPaper(); } else $('gp-start').value = P().start; });
     const gdTop = () => { const n = document.querySelector('.subnav:not([hidden])'); document.documentElement.style.setProperty('--gd-top', (n ? Math.round(n.getBoundingClientRect().height) : 0) + 'px'); };
