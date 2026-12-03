@@ -5495,7 +5495,7 @@ dash.calc('sectors', {
 /* auto-update: GitHub Pages lets phones cache the page ~10 min. build.py writes docs/version.json and BUILD below;
    when they differ, reload once through a fresh URL so the new page shows without a manual refresh. */
 (() => {
-  const BUILD = 'f82ca3ae16'; window.VG_BUILD = BUILD;
+  const BUILD = '49f37fc054'; window.VG_BUILD = BUILD;
   try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* ignore */ }
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !j.v) return; window.VG_LATEST = j.v; window.VG_LATEST_AT = Date.now(); document.dispatchEvent(new Event('vg:ver'));
@@ -8084,7 +8084,10 @@ if (FB && window.VGPort) {
       status('ข้อมูลจะตรงกันทุกเครื่องที่ล็อกอินบัญชีนี้'); drawSoon();
     });
 
-    $('a-google').addEventListener('click', () => { msg(''); A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(say); });
+    $('a-google').addEventListener('click', () => { msg(''); const pr = new A.GoogleAuthProvider();
+      /* a home-screen app on a phone often cannot open the Google popup: go through a full-page redirect instead */
+      A.signInWithPopup(auth, pr).catch((e) => { if (A.signInWithRedirect && /popup|operation-not-supported|web-storage|internal-error/.test(e.code || '')) { msg('กำลังไปหน้าล็อกอิน Google…'); A.signInWithRedirect(auth, pr).catch(say); } else say(e); }); });
+    if (A.getRedirectResult) A.getRedirectResult(auth).catch(say);
     $('a-mail-open').addEventListener('click', () => { $('a-mail').hidden = !$('a-mail').hidden; if (!$('a-mail').hidden) $('a-email').focus(); });
     const creds = () => [$('a-email').value.trim(), $('a-pass').value];
     $('a-mail').addEventListener('submit', (e) => { e.preventDefault(); msg(''); A.signInWithEmailAndPassword(auth, ...creds()).catch(say); });
@@ -8182,7 +8185,7 @@ if (FB && window.VGPort) {
     const draw = () => { const chip = $('sy-chip'), P = $('sy-panel'); if (!chip) return;
       const lat = window.VG_LATEST, me = window.VG_BUILD, old = built(me) && built(lat) && lat !== me;
       let cls = 'ok', t = 'ซิงค์แล้ว', rows = [], ot = [];
-      if (!uidNow) { const n = Object.values(STORES).reduce((a, S) => a + (S.local().n || 0), 0); chip.hidden = !n && !old; cls = old ? 'warn' : 'off'; t = old ? 'มีเวอร์ชันใหม่ แตะเพื่ออัปเดต' : 'ยังไม่ล็อกอิน · ไม่ซิงค์'; }
+      if (!uidNow) { const n = Object.values(STORES).reduce((a, S) => a + (S.local().n || 0), 0); chip.hidden = false; cls = old ? 'warn' : n ? 'bad' : 'off'; t = old ? 'มีเวอร์ชันใหม่ แตะเพื่ออัปเดต' : 'ยังไม่ล็อกอิน · ไม่ซิงค์'; }
       else { rows = Object.keys(STORES).map(rowOf); ot = others(); chip.hidden = false;
         rows.filter((r) => r.late && !r.err).forEach(heal);
         if (syncing) { cls = 'busy'; t = 'กำลังซิงค์…'; }
@@ -8209,6 +8212,9 @@ if (FB && window.VGPort) {
           [` · อัปเดตสถานะ ${ago(o.d.at)}`, ''])));
         kids.push(mk('p', 'pf-hint', 'รหัสข้อมูล 4 ตัวต้องเหมือนกันทุกเครื่อง ถ้าอีกเครื่องยังไม่ตรง ให้เปิดแอปในเครื่องนั้น รอ 10–20 วินาที แล้วดูที่นี่อีกครั้ง')); }
       const btns = mk('div', 'sy-btns');
+      if (!uidNow) { kids.push(mk('p', 'pf-hint', 'ข้อมูลจะเป็นชุดเดียวกันทุกเครื่องเมื่อล็อกอินบัญชีเดียวกัน (อีเมลเดียวกับในคอม) เหมือนบัญชีเกม ออกจากระบบแล้วข้อมูลก็ยังอยู่ในบัญชี'));
+        const b = mk('button', 'btn-solid', 'ล็อกอินเพื่อซิงค์'); b.type = 'button';
+        b.addEventListener('click', () => { P.hidden = true; if (window.VGNav) window.VGNav.go('money'); setTimeout(() => { const a = $('acct'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250); }); btns.append(b); }
       if (uidNow) { const b = mk('button', 'btn-solid', syncing ? 'กำลังซิงค์…' : 'ซิงค์ตอนนี้'); b.type = 'button'; b.disabled = syncing; b.addEventListener('click', syncNow); btns.append(b); }
       if (old) { const b = mk('button', uidNow ? 'btn-line' : 'btn-solid', 'อัปเดตแอปเป็นตัวล่าสุด'); b.type = 'button'; b.addEventListener('click', () => window.VG_UPDATE && window.VG_UPDATE()); btns.append(b); }
       const c = mk('button', 'btn-line', 'ปิด'); c.type = 'button'; c.addEventListener('click', () => { P.hidden = true; $('sy-chip').setAttribute('aria-expanded', 'false'); }); btns.append(c);
