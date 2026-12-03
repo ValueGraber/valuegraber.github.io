@@ -49,6 +49,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await A.p.evaluate(() => { localStorage.setItem('valuegrab-spotset-v1', JSON.stringify({ week: 2500, tpct: 15, res: 0 })); document.dispatchEvent(new Event('vg:loc')); });
   await sleep(5000); console.log('B gold weekly budget:', await B.p.evaluate(() => JSON.parse(localStorage.getItem('valuegrab-spotset-v1') || '{}').week));
   await sleep(12000); console.log('chips final:', await chip(A.p), '/', await chip(B.p));
+  // whiteboard: a delete on A disappears on B; stale junk on B (never edited there) is replaced by the account copy on reopen
+  await A.p.evaluate(() => { const d = window.VGPort.get(); window.VGPort.replace({ ...d, tx: d.tx.filter((t) => t.id !== 'a3') }); window.VGSync.push('portfolios'); });
+  await sleep(4000); console.log('B after A deletes a3:', await n(B.p));
+  await B.p.evaluate(() => { const d = JSON.parse(localStorage.getItem('valuegrab-portfolio-v1')); d.tx.push({ id: 'junk', type: 'buy', sym: 'OLD', shares: 1, price: 1, fee: 0, date: '2020-01-01', cur: 'usd' }); localStorage.setItem('valuegrab-portfolio-v1', JSON.stringify(d)); });
+  await B.p.reload(); await sleep(5000);
+  console.log('B after reopen with stale junk:', await n(B.p), '| cloud:', JSON.parse(store['portfolios/u1']).tx.map((t) => t.id).sort().join(','));
+  await sleep(10000); console.log('chips whiteboard:', await chip(A.p), '/', await chip(B.p));
   // version detector
   await B.p.evaluate(() => { window.VG_LATEST = 'zzzzzz1234'; document.dispatchEvent(new Event('vg:ver')); }); await sleep(800);
   console.log('B chip on new version:', await chip(B.p));
