@@ -1304,11 +1304,27 @@ details.how .sec-note { margin: 6px 0 0; }
 .gt-pdz { position: relative; height: 10px; border-radius: 5px; margin: 6px 0 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--jade) 35%, transparent) 0 50%, color-mix(in srgb, var(--brick) 35%, transparent) 50% 100%); }
 .gt-pdz i { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
 .gt-pdzl { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
+/* sync check chip (brand line) + panel: is this device the same as the account and the other devices? */
+.sy-chip { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 28px; max-width: 60%; padding: 0 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--cover-ink, var(--ink)) 30%, transparent); background: rgba(255, 255, 255, .08); color: var(--cover-ink, var(--ink)); font: 500 13px/1 var(--font); letter-spacing: 0; cursor: pointer; }
+.sy-chip[hidden] { display: none; }
+.sy-chip b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sy-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--jade); flex: none; }
+.sy-chip.warn i { background: var(--ochre); } .sy-chip.bad i { background: var(--brick); } .sy-chip.busy i { background: currentColor; opacity: .5; } .sy-chip.off i { background: transparent; border: 1.5px solid currentColor; }
+.wrap { position: relative; }
+.sy-panel { position: absolute; top: 62px; right: 16px; left: 16px; max-width: 560px; margin-left: auto; z-index: 40; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: 0 12px 32px rgba(0, 0, 0, .22); padding: 12px 16px; font-size: 14.5px; line-height: 1.55; max-height: calc(100vh - 90px); overflow: auto; }
+.sy-panel[hidden] { display: none; }
+.sy-panel h4 { margin: 10px 0 2px; font-size: 14px; color: var(--ink-2); font-weight: 600; } .sy-panel h4:first-child { margin-top: 0; }
+.sy-row { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.sy-row > b { min-width: 8em; font-weight: 600; } .sy-row > span { flex: 1 1 12em; }
+.sy-row .ok { color: var(--jade); } .sy-row .no { color: var(--brick); } .sy-row .mid { color: var(--ochre); } .sy-row code { font-family: var(--mono, monospace); font-size: 13px; color: var(--ink-2); }
+.sy-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sy-panel .pf-hint { margin: 8px 0 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="brand">Value<span>Grab</span></div>
+  <div class="brand">Value<span>Grab</span><button type="button" class="sy-chip" id="sy-chip" hidden aria-expanded="false" aria-controls="sy-panel"><i></i><b id="sy-t"></b></button></div>
+  <section class="sy-panel" id="sy-panel" hidden></section>
   <nav class="tabs" role="tablist" aria-label="เมนู"><button type="button" role="tab" data-v="home" aria-selected="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><span>หน้าแรก</span></button><button type="button" role="tab" data-v="money" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.3"/></svg><span>เงิน</span></button><button type="button" role="tab" data-v="invest" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18 9.5 12l4 3.5L20 8"/><path d="M15 8h5v5"/></svg><span>ลงทุน</span></button><button type="button" role="tab" data-v="biz" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1.2 10.5H5.2L4 9Z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/></svg><span>ธุรกิจ</span></button></nav>
   <section class="acct" id="acct" hidden>
     <div id="acct-out">
@@ -5350,12 +5366,16 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
   const BUILD = '/*BUILD*/'; window.VG_BUILD = BUILD;
   try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* ignore */ }
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
-    if (!j || !j.v || j.v === BUILD) return;
+    if (!j || !j.v) return; window.VG_LATEST = j.v; window.VG_LATEST_AT = Date.now(); document.dispatchEvent(new Event('vg:ver'));
+    if (j.v === BUILD) return;
     let seen = ''; try { seen = sessionStorage.getItem('vg-reload') || ''; } catch (e) { /* ignore */ }
     if (seen === j.v) return;
     try { sessionStorage.setItem('vg-reload', j.v); } catch (e) { /* ignore */ }
     location.replace(location.pathname + '?v=' + j.v + location.hash);
   }).catch(() => {});
+  /* the sync chip offers this when a reload did not bring the new version (cache): a fresh URL every time */
+  window.VG_UPDATE = () => { try { sessionStorage.removeItem('vg-reload'); } catch (e) { /* ignore */ } location.replace(location.pathname + '?v=' + (window.VG_LATEST || 'x') + '&r=' + Date.now() + location.hash); };
+  window.VG_VERCHECK = check;
   check(); let last = Date.now();
   setInterval(() => { const a = document.activeElement; if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return; last = Date.now(); check(); }, 10 * 60e3);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 60e3) { last = Date.now(); check(); } });
@@ -5428,17 +5448,23 @@ if (FB && window.VGPort) {
   const devName = (() => { const u = navigator.userAgent, os = /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'เครื่องอื่น';
     const app = window.matchMedia && matchMedia('(display-mode: standalone)').matches ? 'แอพ' : /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'เบราว์เซอร์'; return os + ' ' + app; })();
   let devs = {}; window.VGDevs = () => ({ me: devId, all: devs });
+  /* fingerprint of a store's data (sync bookkeeping left out): two copies with the same code hold exactly the same data */
+  const hsh = (t) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36).padStart(8, '0').slice(-8); };
+  const fp = (o) => { const d = { ...(o || {}) }; ['dev', 'epoch', 'by', 'drop', 'updated'].forEach((x) => delete d[x]); return hsh(cj(d)); };
+  let st = {};
   /* the time only moves when something in the note changes: a fresh time on every save made two open devices answer each other forever */
   let mineLast = null;
-  const mine = () => { const v = { name: devName, ver: window.VG_BUILD || '', n: window.VGGT ? window.VGGT.get().tx.length : 0 };
-    if (!mineLast || mineLast.name !== v.name || mineLast.ver !== v.ver || mineLast.n !== v.n) mineLast = { ...v, at: Date.now() }; return mineLast; };
+  /* h = fingerprint of each synced store on this device, so the other device can tell whether both hold the same data */
+  const mine = () => { const h = {}; Object.keys(st).forEach((k) => { if (st[k] && st[k].ok) h[k] = fp(STORES[k].payload()); });
+    const v = { name: devName, ver: window.VG_BUILD || '', n: window.VGGT ? window.VGGT.get().tx.length : 0, h };
+    if (!mineLast || cj({ ...mineLast, at: 0 }) !== cj({ ...v, at: 0 })) mineLast = { ...v, at: Date.now() }; return mineLast; };
   const STORES = {
     portfolios: {
       label: 'พอร์ต',
-      payload: () => { const d = window.VGPort.get(); return clean({ tx: d.tx, targets: d.targets || {}, band: d.band || 5, watch: window.VGWatch ? window.VGWatch.get() : [], ...(window.VGTrade ? { spot: window.VGTrade.trade() } : {}), ...(window.VGGT ? { gt: window.VGGT.get() } : {}), dev: { ...devs, [devId]: mine() } }); },
-      apply: (c, hard) => { if (c.dev && typeof c.dev === 'object') devs = { ...c.dev }; window.VGPort.replace({ tx: c.tx || [], targets: c.targets || {}, band: c.band || 5 }); if (window.VGWatch && Array.isArray(c.watch)) window.VGWatch.set(c.watch); if (window.VGTrade && c.spot) window.VGTrade.replace(c.spot); if (window.VGGT && c.gt) { if (hard) window.VGGT.replace(c.gt); else window.VGGT.sync(c.gt); }
-        /* keep this device's note honest: if its count in the account is out of date, save once (converges, no loop) */
-        if (window.VGGT && window.VGSync && window.VGSync.on()) { const me = (c.dev || {})[devId]; if (!me || me.n !== window.VGGT.get().tx.length) setTimeout(() => window.VGSync.push('portfolios'), 800); } },
+      payload: () => { const d = window.VGPort.get(); return clean({ tx: d.tx, targets: d.targets || {}, band: d.band || 5, watch: window.VGWatch ? window.VGWatch.get() : [], ...(window.VGTrade ? { spot: window.VGTrade.trade() } : {}), ...(window.VGGT ? { gt: window.VGGT.get() } : {}) }); },
+      apply: (c, hard) => { if (c.dev && typeof c.dev === 'object') devs = { ...c.dev }; window.VGPort.replace({ tx: c.tx || [], targets: c.targets || {}, band: c.band || 5 }); if (window.VGWatch && Array.isArray(c.watch)) window.VGWatch.set(c.watch); if (window.VGTrade && c.spot) window.VGTrade.replace(c.spot); if (window.VGGT && c.gt) { if (hard) window.VGGT.replace(c.gt); else window.VGGT.sync(c.gt); } },
       empty: () => { window.VGPort.replace({ tx: [], targets: {}, band: 5 }); if (window.VGWatch) window.VGWatch.set([]); if (window.VGTrade) window.VGTrade.replace({}); if (window.VGGT) window.VGGT.replace({}); },
       local: () => { const d = window.VGPort.get(); const tn = (window.VGTrade ? window.VGTrade.trade().tx.length : 0) + (window.VGGT ? window.VGGT.get().tx.length : 0); return { n: d.tx.length + tn, has: d.tx.length > 0 || tn > 0 || (window.VGWatch && window.VGWatch.get().length > 0) }; },
       merge: (c) => { const l = window.VGPort.get(); const lw = window.VGWatch ? window.VGWatch.get() : []; const tx = byId(c.tx || [], l.tx);
@@ -5516,7 +5542,16 @@ if (FB && window.VGPort) {
           say($('bk-msg').textContent || 'รับข้อมูลแล้ว');
         } catch (e) { console.warn(e); say(e.code === 'permission-denied' ? 'รับไม่ได้ เพราะกฎ Firebase ยังไม่มีส่วน transfer ให้วางกฎชุดใหม่ใน Firebase console ก่อน' : 'รับไม่สำเร็จ: ' + (e.name === 'OperationError' ? 'รหัสไม่ถูกต้อง' : (e.code || e.message)), true); } });
     })();
-    const st = {}; Object.keys(STORES).forEach((k) => { st[k] = { ref: null, unsub: null, timer: null, ok: false, err: null }; });
+    Object.keys(STORES).forEach((k) => { st[k] = { ref: null, unsub: null, timer: null, ok: false, err: null }; });
+    /* what goes up: the store's data, plus (portfolios) every device's note */
+    const pay = (k) => { const d = clean(STORES[k].payload()); if (k === 'portfolios') d.dev = { ...devs, [devId]: mine() }; return d; };
+    /* seen = the account copy as this device last read or wrote it: cH its fingerprint per store, seenDev the device notes */
+    let seenDev = {}; const seen = (k, c) => { st[k].cH = c ? fp(c) : null; if (k === 'portfolios' && c) { seenDev = { ...(c.dev || {}) }; devs = { ...devs, ...seenDev }; } noteSync(); drawSoon(); };
+    /* this device's note in the account out of date (data or version changed)? save it once; at most every 8 s */
+    let noteT = null, noteAt = 0; const noteSync = () => { clearTimeout(noteT); noteT = setTimeout(() => { const s = st.portfolios; if (!s || !s.ok || s.pend || s.busy) return;
+      const me = seenDev[devId], m = mine(); if (me && cj({ ...me, at: 0 }) === cj({ ...m, at: 0 })) return;
+      const wait = noteAt + 8000 - Date.now(); if (wait > 0) { noteT = setTimeout(noteSync, wait); return; } noteAt = Date.now(); push('portfolios'); }, 2000); };
+    let drawT = null; const drawSoon = () => { clearTimeout(drawT); drawT = setTimeout(() => window.VGSyncDraw && window.VGSyncDraw(), 300); };
     const drawErr = () => status('ข้อมูลจะตรงกันทุกเครื่องที่ล็อกอินบัญชีนี้');
     const status = (t) => { const bad = Object.entries(st).filter(([, s]) => s.err).map(([k, s]) => s.err); $('a-state').textContent = bad.length ? bad.join(' · ') : t; };
     const denied = (k) => `${STORES[k].label}ยังซิงค์ไม่ได้ ต้องอัปเดตกฎใน Firebase (ข้อมูลยังอยู่ในเครื่องนี้)`;
@@ -5530,7 +5565,8 @@ if (FB && window.VGPort) {
     /* cloud copy arrived: merge this device's changes in, show the result, remember cloud as the new base; save back if this device added something */
     /* "use this device's data everywhere": the account copy carries a new epoch; a device whose base has another epoch drops its own changes and takes the account copy as it is */
     const reset = (k, c) => c.epoch && c.epoch !== (baseOf(k) || {}).epoch;
-    const take = (k, cloud) => { const c0 = strip(cloud), L = clean(STORES[k].payload()), lab = STORES[k].label;
+    const take = (k, cloud) => { const r = take0(k, cloud); seen(k, strip(cloud)); return r; };
+    const take0 = (k, cloud) => { const c0 = strip(cloud), L = pay(k), lab = STORES[k].label;
       /* this device has nothing yet (new device, or the store was emptied): show the account copy as it is, nothing to merge */
       if (!STORES[k].local().has) { setBase(k, c0); STORES[k].apply(c0, true); return { m: c0, more: false, data: false }; }
       const isReset = reset(k, c0), c = c0, m = isReset ? c0 : merge3(baseOf(k), L, c);
@@ -5550,12 +5586,14 @@ if (FB && window.VGPort) {
     const failMsg = (k, e) => e.code === 'permission-denied' ? denied(k) : `บันทึก${STORES[k].label}ขึ้นบัญชีไม่สำเร็จ (${e.code || e.message || 'ไม่ทราบสาเหตุ'}) ข้อมูลยังอยู่ในเครื่องนี้ จะลองใหม่เอง`;
     /* save = read the account copy, merge, write, all in one transaction, so two devices never overwrite each other */
     /* write this device's copy as it is, with a new epoch (other devices then take it as it is); the account copy it replaces goes to rescue */
-    const force = async (k, epoch = Date.now()) => { const s = st[k]; clearTimeout(s.timer); const L = { ...clean(STORES[k].payload()), epoch, by: { dev: devName, at: epoch } };
+    const force = async (k, epoch = Date.now()) => { const s = st[k]; clearTimeout(s.timer); s.pend = false; const L = { ...pay(k), epoch, by: { dev: devName, at: epoch } };
       try { const x = await F.getDoc(s.ref); if (x.exists()) rescue(k, STORES[k].label, strip(x.data()), 'ข้อมูลในบัญชีก่อนถูกเครื่องนี้ทับ'); } catch (e) { /* offline read: the write below fails too */ }
-      await F.setDoc(s.ref, { ...L, updated: F.serverTimestamp() }); s.last = canon(L); setBase(k, L); s.err = null; s.fail = false; s.at = Date.now(); };
-    const write = async (k, allowDrop = false) => { const s = st[k];
+      await F.setDoc(s.ref, { ...L, updated: F.serverTimestamp() }); s.last = canon(L); setBase(k, L); s.err = null; s.fail = false; s.at = Date.now(); seen(k, L); };
+    const write = async (k, allowDrop = false) => { const s = st[k]; s.busy = (s.busy || 0) + 1; drawSoon();
+      try { return await write0(k, allowDrop); } finally { s.busy--; drawSoon(); } };
+    const write0 = async (k, allowDrop = false) => { const s = st[k];
       let fresh = null, guard = null, L0 = null;
-      const m = await F.runTransaction(fs, async (tr) => { const x = await tr.get(s.ref); const L = clean(STORES[k].payload()); L0 = L;
+      const m = await F.runTransaction(fs, async (tr) => { const x = await tr.get(s.ref); const L = pay(k); L0 = L;
         if (x.exists() && reset(k, strip(x.data()))) { fresh = x.data(); return null; }
         const m = x.exists() ? merge3(baseOf(k), L, strip(x.data())) : L;
         if (!allowDrop && x.exists() && big(strip(x.data()), m)) { guard = { c: strip(x.data()), m }; return null; }
@@ -5566,16 +5604,17 @@ if (FB && window.VGPort) {
       if (fresh) { take(k, fresh); s.err = null; s.fail = false; status('ใช้ข้อมูลจากเครื่องที่สั่งทับ ' + hhmm()); return true; }
       if (guard) { const lab = STORES[k].label, gone = nrec(guard.c) - nrec(guard.m);
         if (confirm(`การบันทึกนี้จะลบ${lab}ออกจากบัญชี ${gone} รายการ (เหลือ ${nrec(guard.m)}) ตั้งใจลบใช่ไหม?\n\nOK = ลบ (สำเนาเดิมเก็บไว้ในเมนู "กู้ข้อมูล")\nCancel = ไม่ลบ ดึงข้อมูลจากบัญชีกลับมา`)) {
-          rescue(k, lab, guard.c, 'ข้อมูลในบัญชีก่อนลบหลายรายการ'); return write(k, true); }
+          rescue(k, lab, guard.c, 'ข้อมูลในบัญชีก่อนลบหลายรายการ'); return write0(k, true); }
         rescue(k, lab, clean(STORES[k].payload()), 'ข้อมูลในเครื่องตอนยกเลิกการลบ'); setBase(k, guard.c); STORES[k].apply(guard.c, true); status('ไม่ลบ ดึงข้อมูลจากบัญชีกลับมาแล้ว'); return true; }
       /* the save took a moment on the network: anything recorded meanwhile (local now vs L0) is kept, and saved next */
-      s.last = canon(m); setBase(k, m); const Ln = clean(STORES[k].payload()), fin = merge3(L0, Ln, m);
+      s.last = canon(m); setBase(k, m); const Ln = pay(k), fin = merge3(L0, Ln, m);
       if (cj(fin) !== cj(Ln)) STORES[k].apply(fin); if (cj(fin) !== cj(m)) push(k);
-      s.err = null; s.fail = false; s.at = Date.now(); status('บันทึกขึ้นบัญชีแล้ว ' + hhmm()); return true; };
+      s.err = null; s.fail = false; s.at = Date.now(); seen(k, m); status('บันทึกขึ้นบัญชีแล้ว ' + hhmm()); return true; };
     const push = (k = 'portfolios', now = false) => {
       const s = st[k]; if (!s || !s.ref || !s.ok) return Promise.resolve(false); clearTimeout(s.timer); status('กำลังบันทึก…');
-      if (now) return write(k).catch((e) => { console.warn(e); s.fail = true; s.err = failMsg(k, e); status(''); throw e; });
-      s.timer = setTimeout(() => write(k).catch((e) => { console.warn(e); s.fail = true; s.err = failMsg(k, e); status(''); }), 600);
+      if (now) { s.pend = false; return write(k).catch((e) => { console.warn(e); s.fail = true; s.err = failMsg(k, e); status(''); drawSoon(); throw e; }); }
+      s.pend = true; drawSoon();
+      s.timer = setTimeout(() => { s.pend = false; write(k).catch((e) => { console.warn(e); s.fail = true; s.err = failMsg(k, e); status(''); drawSoon(); }); }, 600);
       return Promise.resolve(true);
     };
     /* fetch the account copy now and merge it in (gold trading merges per trade, see gtrade.js sync) */
@@ -5587,7 +5626,7 @@ if (FB && window.VGPort) {
       const ci = new Set(cg.map((t) => t.id)), li = new Set(lg.map((t) => t.id)), up = c.updated && c.updated.toDate ? c.updated.toDate() : null;
       const r = { cloud: cg.length, local: lg.length, onlyHere: lg.filter((t) => !ci.has(t.id)).length, onlyCloud: cg.filter((t) => !li.has(t.id)).length, updated: up, kb: Math.round(JSON.stringify(c).length / 1024), id: uidNow.slice(-4).toUpperCase() };
       if (x.exists()) take('portfolios', c); clearTimeout(s.timer);
-      const pl = STORES.portfolios.payload(); r.sendKb = Math.round(JSON.stringify(pl).length / 1024);
+      const pl = pay('portfolios'); r.sendKb = Math.round(JSON.stringify(pl).length / 1024);
       try { await write('portfolios'); r.saved = true; }
       catch (e) { console.warn(e); r.saved = false; r.code = e.code || e.message || 'unknown'; s.fail = true; }
       r.after = window.VGGT ? window.VGGT.get().tx.length : 0; return r; };
@@ -5609,7 +5648,7 @@ if (FB && window.VGPort) {
       const S = STORES[k], s = st[k]; s.ref = F.doc(fs, k, uid); s.ok = false; s.err = null;
       try {
         const snap = await F.getDoc(s.ref); const loc = S.local(); let note = ''; s.ok = true;
-        if (!snap.exists()) { if (loc.has) { await write(k); note = `ย้าย${S.label}ในเครื่องนี้ (${loc.n} รายการ) ขึ้นบัญชีแล้ว`; } }
+        if (!snap.exists()) { seen(k, null); if (loc.has) { await write(k); note = `ย้าย${S.label}ในเครื่องนี้ (${loc.n} รายการ) ขึ้นบัญชีแล้ว`; } }
         else { const t = take(k, snap.data()); if (t.more) { await write(k); if (t.data) note = `รวมข้อมูล${S.label}ที่มีแค่ในเครื่องนี้เข้ากับบัญชีแล้ว`; } }
         s.tries = 0; if (k === 'portfolios') setTimeout(() => push('portfolios'), 1500);
         listen(k);
@@ -5636,11 +5675,11 @@ if (FB && window.VGPort) {
       const n = Object.values(STORES).reduce((a, S) => a + (S.local().n || 0), 0);
       $('a-outwarn').hidden = !!u || !n; $('a-outwarn').textContent = `เครื่องนี้ยังไม่ได้ล็อกอิน ข้อมูล ${n} รายการในเครื่องนี้จึงไม่ซิงค์กับเครื่องอื่น ล็อกอินบัญชีเดียวกับอีกเครื่องเพื่อซิงค์`;
       $('a-ver').textContent = u ? `รหัสบัญชี ${u.uid.slice(-4).toUpperCase()} · เวอร์ชันแอป ${String(window.VG_BUILD || '').slice(0, 6)} (สองเครื่องต้องตรงกันทั้งคู่)` : '';
-      if (!u) return;
+      drawSoon(); if (!u) return;
       $('a-who').textContent = u.email || u.displayName || 'ของคุณ'; msg(''); status('กำลังโหลดข้อมูลจากบัญชี…');
       const notes = []; for (const k of Object.keys(STORES)) { const n = await attach(k, u.uid); if (n) notes.push(n); }
       if (notes.length) msg(notes.join(' · '));
-      status('ข้อมูลจะตรงกันทุกเครื่องที่ล็อกอินบัญชีนี้');
+      status('ข้อมูลจะตรงกันทุกเครื่องที่ล็อกอินบัญชีนี้'); drawSoon();
     });
 
     $('a-google').addEventListener('click', () => { msg(''); A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(say); });
@@ -5659,7 +5698,7 @@ if (FB && window.VGPort) {
         const b = document.createElement('button'); b.className = 'btn-line'; b.type = 'button'; b.textContent = 'เอากลับมา'; b.dataset.i = i; d.append(t, b); return d; })); };
     $('a-rescue-list').addEventListener('click', async (e) => { const b = e.target.closest('button[data-i]'); if (!b) return; const r = rescues()[+b.dataset.i]; if (!r || !STORES[r.k]) return;
       if (!confirm(`รวม${r.label} ${r.n} รายการจากสำเนานี้กลับเข้ามา? รายการที่มีอยู่แล้วจะไม่ซ้ำ`)) return;
-      const cur = clean(STORES[r.k].payload()), m = merge3(undefined, r.data, cur); const before = nrec(cur);
+      const cur = pay(r.k), m = merge3(undefined, r.data, cur); const before = nrec(cur);
       try { localStorage.removeItem(bKey(r.k)); } catch (er) { /* ignore */ }
       STORES[r.k].apply(m, true); if (st[r.k] && st[r.k].ok) await push(r.k, true).catch(() => {});
       msg(`กู้${r.label}แล้ว เพิ่มกลับมา ${Math.max(0, nrec(clean(STORES[r.k].payload())) - before)} รายการ`); });
@@ -5696,7 +5735,7 @@ if (FB && window.VGPort) {
       const ks = on.filter((k) => got[k]); if (!ks.length) return msg('ในบัญชียังไม่มีข้อมูล', true);
       if (!confirm(`เอาข้อมูลในบัญชีมาแทนข้อมูลในเครื่องนี้\n\n${ks.map((k) => `• ${STORES[k].label}: บัญชี ${nrec(got[k])} รายการ (เครื่องนี้มี ${nrec(clean(STORES[k].payload()))})`).join('\n')}\n\nของเดิมในเครื่องนี้จะเก็บสำเนาไว้ในเมนู "กู้ข้อมูล" ทำต่อไหม?`)) return msg('');
       for (const k of ks) { const s = st[k]; clearTimeout(s.timer); rescue(k, STORES[k].label, clean(STORES[k].payload()), 'ข้อมูลในเครื่องก่อนกด "ใช้ข้อมูลในบัญชีทับเครื่องนี้"');
-        setBase(k, got[k]); STORES[k].apply(got[k], true); s.err = null; s.fail = false; s.ok = true; if (!s.unsub) listen(k); }
+        setBase(k, got[k]); STORES[k].apply(got[k], true); s.err = null; s.fail = false; s.ok = true; if (!s.unsub) listen(k); seen(k, got[k]); }
       msg('ใช้ข้อมูลในบัญชีแล้ว ' + hhmm() + ' · ' + ks.map((k) => `${STORES[k].label} ${nrec(got[k])} รายการ`).join(' · ')); drawErr();
     });
     $('a-force').addEventListener('click', async () => {
@@ -5712,6 +5751,79 @@ if (FB && window.VGPort) {
       if (bad) msg('ทับไม่สำเร็จ:' + bad + ' ลองใหม่อีกครั้ง', true);
       else { msg('เอาข้อมูลเครื่องนี้ขึ้นบัญชีแล้ว ' + hhmm() + ' · เปิดแอปในมือถือใหม่ ข้อมูลจะเปลี่ยนตามเครื่องนี้'); status('บันทึกขึ้นบัญชีแล้ว ' + hhmm()); }
     });
+    /* ---- sync chip (top right): one glance says whether this device = the account = the other devices, and the app is the newest.
+       Each store's data gets a 4-letter code (fingerprint); the same code on two devices means the same data. ---- */
+    const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'เมื่อสักครู่' : m < 60 ? `${m} นาทีที่แล้ว` : m < 1440 ? `${Math.round(m / 60)} ชม.ที่แล้ว` : `${Math.round(m / 1440)} วันที่แล้ว`; };
+    const vshort = (v) => String(v || '').slice(0, 6) || '–';
+    const built = (v) => !!v && !/BUILD/.test(v);
+    const rowOf = (k) => { const s = st[k], S = STORES[k], lh = fp(S.payload());
+      const same = s.cH === null ? !S.local().has : s.cH !== undefined && lh === s.cH, busy = !!(s.pend || s.busy);
+      const err = s.err || (s.fail ? 'บันทึกครั้งล่าสุดไม่สำเร็จ จะลองใหม่เอง' : '') || (!s.ok ? 'ยังเชื่อมบัญชีไม่สำเร็จ กำลังลองใหม่' : '');
+      if (same || busy) s.diff = 0; else if (!s.diff) s.diff = Date.now();
+      return { k, lab: S.label, lh, same, busy, err, late: !same && !busy && !!s.diff && Date.now() - s.diff > 6000 }; };
+    const others = () => { const lat = window.VG_LATEST;
+      return Object.entries(seenDev).filter(([id, d]) => id !== devId && d && d.at && Date.now() - d.at < 14 * 864e5).sort((a, b) => b[1].at - a[1].at).map(([id, d]) => {
+        const verOk = !built(lat) || !d.ver ? null : d.ver === lat;
+        const ks = Object.keys(STORES).filter((k) => d.h && d.h[k] && st[k].cH);
+        const bad = ks.filter((k) => d.h[k] !== st[k].cH);
+        return { id, d, verOk, dataOk: !d.h || !ks.length ? null : !bad.length, bad }; }); };
+    /* a store that stays different from the account copy with nothing in flight gets pulled and saved again (at most every 30 s) */
+    const heal = (r) => { const s = st[r.k]; if (!s.ok || (s.healAt && Date.now() - s.healAt < 30000)) return; s.healAt = Date.now();
+      pull(r.k).then(() => { if (fp(STORES[r.k].payload()) !== s.cH) return write(r.k); }).catch((e) => { console.warn(e); s.fail = true; s.err = failMsg(r.k, e); }).then(drawSoon); };
+    let syncing = false;
+    const syncNow = async () => { if (syncing) return; syncing = true; draw();
+      try { if (window.VG_VERCHECK) window.VG_VERCHECK();
+        for (const k of Object.keys(STORES)) { const s = st[k]; if (!uidNow) break;
+          try { if (!s.ok) await attach(k, uidNow); if (s.ok) { await pull(k); if (fp(STORES[k].payload()) !== s.cH) await write(k); if (!s.unsub) listen(k); } }
+          catch (e) { console.warn(e); s.fail = true; s.err = failMsg(k, e); } }
+        noteAt = 0; noteSync(); } finally { syncing = false; drawErr(); draw(); } };
+    const draw = () => { const chip = $('sy-chip'), P = $('sy-panel'); if (!chip) return;
+      const lat = window.VG_LATEST, me = window.VG_BUILD, old = built(me) && built(lat) && lat !== me;
+      let cls = 'ok', t = 'ซิงค์แล้ว', rows = [], ot = [];
+      if (!uidNow) { const n = Object.values(STORES).reduce((a, S) => a + (S.local().n || 0), 0); chip.hidden = !n && !old; cls = old ? 'warn' : 'off'; t = old ? 'มีเวอร์ชันใหม่ แตะเพื่ออัปเดต' : 'ยังไม่ล็อกอิน · ไม่ซิงค์'; }
+      else { rows = Object.keys(STORES).map(rowOf); ot = others(); chip.hidden = false;
+        rows.filter((r) => r.late && !r.err).forEach(heal);
+        if (syncing) { cls = 'busy'; t = 'กำลังซิงค์…'; }
+        else if (rows.some((r) => r.err)) { cls = 'bad'; t = 'ซิงค์ไม่ได้ แตะดู'; }
+        else if (old) { cls = 'warn'; t = 'มีเวอร์ชันใหม่ แตะเพื่ออัปเดต'; }
+        else if (rows.some((r) => r.busy)) { cls = 'busy'; t = 'กำลังบันทึก…'; }
+        else if (rows.some((r) => r.late)) { cls = 'bad'; t = 'ข้อมูลไม่ตรงบัญชี'; }
+        else if (rows.some((r) => !r.same)) { cls = 'busy'; t = 'กำลังซิงค์…'; }
+        else if (ot.some((o) => o.verOk === false || o.dataOk === false)) { cls = 'warn'; t = 'อีกเครื่องยังไม่ตรง'; }
+        else t = ot.length ? 'ตรงกันทุกเครื่อง' : 'ซิงค์แล้ว'; }
+      chip.className = 'sy-chip ' + cls; $('sy-t').textContent = t; chip.title = t;
+      if (P.hidden) return;
+      const mk = (tag, c, x) => { const e = document.createElement(tag); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+      const row = (a, ...parts) => { const d = mk('div', 'sy-row'), sp = mk('span'); parts.filter(Boolean).forEach(([x, c]) => sp.append(mk(c === 'code' ? 'code' : 'span', c === 'code' ? null : c, x))); d.append(mk('b', null, a), sp); return d; };
+      const kids = [mk('h4', null, 'เครื่องนี้ · ' + devName)];
+      kids.push(row('เวอร์ชันแอป', old ? [`${vshort(me)} เก่า`, 'no'] : [vshort(me) + (built(lat) ? ' ล่าสุดแล้ว ✓' : ''), 'ok'], old ? [` · ตัวล่าสุด ${vshort(lat)}`, ''] : null));
+      kids.push(uidNow ? row('บัญชี', [`${$('a-who').textContent} · รหัส ${uidNow.slice(-4).toUpperCase()}`, '']) : row('บัญชี', ['ยังไม่ล็อกอิน ข้อมูลในเครื่องนี้ไม่ซิงค์กับเครื่องอื่น', 'no']));
+      rows.forEach((r) => kids.push(row(r.lab, [r.err || (r.busy ? 'กำลังบันทึก…' : r.same ? 'ตรงกับบัญชี ✓' : r.late ? 'ไม่ตรงกับบัญชี กำลังซิงค์ใหม่' : 'กำลังซิงค์…'), r.err || r.late ? 'no' : r.same ? 'ok' : 'mid'], [' · รหัสข้อมูล ', ''], [r.lh.slice(0, 4).toUpperCase(), 'code'])));
+      if (uidNow) { kids.push(mk('h4', null, 'เครื่องอื่นในบัญชีนี้'));
+        if (!ot.length) kids.push(mk('p', 'pf-hint', 'ยังไม่เห็นเครื่องอื่น เครื่องอื่นต้องล็อกอินบัญชีเดียวกันและเปิดแอปสักครั้ง'));
+        ot.forEach((o) => kids.push(row(o.d.name || 'อีกเครื่อง',
+          o.verOk === false ? [`เวอร์ชันเก่า ${vshort(o.d.ver)}`, 'no'] : o.verOk ? ['เวอร์ชันเดียวกัน ✓', 'ok'] : ['ยังไม่รู้เวอร์ชัน', 'mid'], [' · ', ''],
+          o.dataOk === null ? ['เทียบข้อมูลไม่ได้ เครื่องนั้นต้องเปิดแอปเวอร์ชันใหม่ก่อน', 'mid'] : o.dataOk ? ['ข้อมูลตรงกัน ✓', 'ok'] : [`${o.bad.map((k) => STORES[k].label).join(', ')}ยังไม่ตรง`, 'no'],
+          [` · อัปเดตสถานะ ${ago(o.d.at)}`, ''])));
+        kids.push(mk('p', 'pf-hint', 'รหัสข้อมูล 4 ตัวต้องเหมือนกันทุกเครื่อง ถ้าอีกเครื่องยังไม่ตรง ให้เปิดแอปในเครื่องนั้น รอ 10–20 วินาที แล้วดูที่นี่อีกครั้ง')); }
+      const btns = mk('div', 'sy-btns');
+      if (uidNow) { const b = mk('button', 'btn-solid', syncing ? 'กำลังซิงค์…' : 'ซิงค์ตอนนี้'); b.type = 'button'; b.disabled = syncing; b.addEventListener('click', syncNow); btns.append(b); }
+      if (old) { const b = mk('button', uidNow ? 'btn-line' : 'btn-solid', 'อัปเดตแอปเป็นตัวล่าสุด'); b.type = 'button'; b.addEventListener('click', () => window.VG_UPDATE && window.VG_UPDATE()); btns.append(b); }
+      const c = mk('button', 'btn-line', 'ปิด'); c.type = 'button'; c.addEventListener('click', () => { P.hidden = true; $('sy-chip').setAttribute('aria-expanded', 'false'); }); btns.append(c);
+      kids.push(btns); P.replaceChildren(...kids); };
+    window.VGSyncDraw = draw;
+    $('sy-chip').addEventListener('click', () => { const P = $('sy-panel'); P.hidden = !P.hidden; $('sy-chip').setAttribute('aria-expanded', String(!P.hidden));
+      if (!P.hidden && window.VG_VERCHECK) window.VG_VERCHECK(); draw(); });
+    setInterval(() => { if (document.visibilityState === 'visible') draw(); }, 4000);
+    ['vg:ver', 'vg:data', 'vg:prefs'].forEach((ev) => document.addEventListener(ev, drawSoon));
+    /* two tabs or windows of the app on one computer (browser tab + installed app share storage): when the other one saves,
+       take its copy into memory, so this one never saves stale data over it (the base copy in storage is shared too) */
+    const SK = { 'valuegrab-portfolio-v1': ['VGPort', 'get', 'replace'], 'valuegrab-biz-v1': ['VGBiz', 'get', 'replace'], 'valuegrab-money-v1': ['VGMoney', 'get', 'replace'],
+      'valuegrab-prefs-v1': ['VGPrefs', 'all', 'replaceAll'], 'valuegrab-watch-v1': ['VGWatch', 'get', 'set'], 'valuegrab-spot-v1': ['VGTrade', 'trade', 'replace'], 'valuegrab-gtrade-v1': ['VGGT', 'get', 'replace'] };
+    const tabHits = {};
+    window.addEventListener('storage', (e) => { const m = SK[e.key]; if (!m || e.newValue == null || !window[m[0]]) return;
+      const h = (tabHits[e.key] || []).filter((t) => Date.now() - t < 10000); if (h.length >= 6) return; let v; try { v = JSON.parse(e.newValue); } catch (er) { return; }
+      try { const M = window[m[0]]; if (cj(M[m[1]]()) === cj(v)) return; h.push(Date.now()); tabHits[e.key] = h; M[m[2]](v); drawSoon(); } catch (er) { console.warn(er); } });
     $('a-out').addEventListener('click', async () => {
       if (!confirm('ออกจากระบบไหม? ข้อมูลยังอยู่ทั้งในเครื่องนี้และในบัญชี')) return;
       for (const k of Object.keys(st)) { if (st[k] && st[k].ok) { try { await write(k); } catch (e) { if (!confirm(`บันทึก${STORES[k].label}ขึ้นบัญชีไม่สำเร็จ ถ้าออกตอนนี้รายการล่าสุดอาจหาย ออกต่อไหม?`)) return; } } }
