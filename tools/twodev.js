@@ -6,10 +6,10 @@ const store = {}; let writes = 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const b = await chromium.launch();
-  const mk = async (w, h, name) => {
+  const mk = async (w, h, name, seed) => {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     await ctx.exposeBinding('__fs', (src, op, p, d) => { if (op === 'get') return store[p] == null ? null : store[p]; if (op === 'set') { store[p] = d; writes++; return null; } if (op === 'del') { delete store[p]; return null; } });
-    await ctx.addInitScript(() => { if (!localStorage.getItem('mockuser')) localStorage.setItem('mockuser', JSON.stringify({ uid: 'u1', email: 'mon@x.com' })); });
+    await ctx.addInitScript((seed) => { if (!localStorage.getItem('mockuser')) { localStorage.setItem('mockuser', JSON.stringify({ uid: 'u1', email: 'mon@x.com' })); if (seed) localStorage.setItem('valuegrab-portfolio-v1', JSON.stringify({ tx: seed, targets: {}, band: 5 })); } }, seed || null);
     await ctx.route('**/*', (r) => { const u = r.request().url();
       if (u.includes('gstatic.com/firebasejs/')) return r.fulfill({ body: fs.readFileSync((u.includes('firestore') ? path.join(T, 'mockfb2', 'firebase-firestore.js') : path.join(T, 'mockfb', u.split('/').pop()))), contentType: 'application/javascript' });
       if (u.includes('d3.min.js')) return r.fulfill({ body: fs.readFileSync(T + '/node_modules/d3/dist/d3.min.js'), contentType: 'application/javascript' });
@@ -56,6 +56,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await B.p.reload(); await sleep(5000);
   console.log('B after reopen with stale junk:', await n(B.p), '| cloud:', JSON.parse(store['portfolios/u1']).tx.map((t) => t.id).sort().join(','));
   await sleep(10000); console.log('chips whiteboard:', await chip(A.p), '/', await chip(B.p));
+  // a device that had data under another account signs in here: asked, OK = its records join the account
+  const C = await mk(390, 844, 'C', [{ id: 'c1', type: 'buy', sym: 'KO', shares: 1, price: 60, fee: 0, date: '2026-11-01', cur: 'usd' }]); await sleep(6000);
+  console.log('after C (old data) signs in — A:', await n(A.p), '| C:', await n(C.p));
   // version detector
   await B.p.evaluate(() => { window.VG_LATEST = 'zzzzzz1234'; document.dispatchEvent(new Event('vg:ver')); }); await sleep(800);
   console.log('B chip on new version:', await chip(B.p));

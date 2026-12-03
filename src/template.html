@@ -5507,7 +5507,13 @@ if (FB && window.VGPort) {
   };
   try {
     const [{ initializeApp }, A, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
-    const app = initializeApp(FB); const auth = A.getAuth(app); auth.languageCode = 'th'; const fs = F.getFirestore(app);
+    /* ValueGrab keeps its sign-in in its own named app. The durian page on the same site signs the DEFAULT app in anonymously,
+       which silently replaced Mon's account on the computer (account with no email, data split from the phone). */
+    const app = initializeApp(FB, 'valuegrab'); const auth = A.getAuth(app); auth.languageCode = 'th'; const fs = F.getFirestore(app);
+    const ready = (a) => new Promise((r) => { const un = A.onAuthStateChanged(a, () => { if (un) un(); r(); }); });
+    /* one-time move: a real (not anonymous) sign-in still on the default app comes over, so nobody has to log in again */
+    try { const a0 = A.getAuth(initializeApp(FB)); await Promise.all([ready(a0), ready(auth)]);
+      if (A.updateCurrentUser && !auth.currentUser && a0.currentUser && !a0.currentUser.isAnonymous) await A.updateCurrentUser(auth, a0.currentUser); } catch (e) { console.warn(e); }
     /* device-to-device move without a file or an account: the sending device encrypts the one-file backup with a key made from an
        8-letter code and leaves it at transfer/<hash of code> (ValueGrab's own collection, rule in firestore.rules; anonymous sign-in
        makes it work signed out). The receiving device types the code, decrypts, loads, and deletes the slot.
@@ -5584,6 +5590,10 @@ if (FB && window.VGPort) {
     const take0 = (k, cloud) => { const c0 = strip(cloud), L = pay(k), lab = STORES[k].label;
       /* this device has nothing yet (new device, or the store was emptied): show the account copy as it is, nothing to merge */
       if (!STORES[k].local().has) { setBase(k, c0); STORES[k].apply(c0, true); return { m: c0, more: false, data: false }; }
+      /* first time this account meets this device's data (new sign-in or switching accounts): ask before mixing */
+      if (baseOf(k) === undefined) { const extra = nrec(merge3(undefined, L, c0)) - nrec(c0);
+        if (extra > 0) { if (confirm(`เครื่องนี้มี${lab} ${extra} รายการที่ไม่มีในบัญชีนี้ (อาจมาจากบัญชีเดิม)\n\nOK = รวมเข้าบัญชีนี้ ทุกเครื่องจะเห็นด้วย\nCancel = ใช้ตามบัญชีอย่างเดียว (สำเนาของเครื่องนี้เก็บไว้ในเมนู "กู้ข้อมูล")`)) markDirty(k);
+          else rescue(k, lab, L, 'ข้อมูลในเครื่องตอนล็อกอินบัญชีนี้ครั้งแรก'); } }
       if (!dirtyAt(k)) { const nd0 = (o) => cj({ ...o, dev: 0 }), changed = nd0(L) !== nd0(c0);
         if (changed) { if (nrec(merge3(undefined, L, c0)) - nrec(c0) >= 3) rescue(k, lab, L, 'ข้อมูลในเครื่องก่อนเปลี่ยนตามบัญชี');
           setBase(k, c0); STORES[k].apply(c0, true); } else setBase(k, c0);
@@ -5688,7 +5698,7 @@ if (FB && window.VGPort) {
       }, (e) => { console.warn(e); s.listenErr = e.code || e.message; s.unsub = null; const u = uidNow;
         setTimeout(() => { if (s.ok && uidNow === u && !s.unsub) { pull(k).catch(() => {}); listen(k); } }, 5000); }); };
 
-    A.onAuthStateChanged(auth, async (u) => {
+    A.onAuthStateChanged(auth, async (u) => { if (u && u.isAnonymous) u = null; /* an anonymous user is never Mon's account */
       Object.values(st).forEach((s) => { if (s.unsub) s.unsub(); clearTimeout(s.retry); s.unsub = null; s.ref = null; s.ok = false; s.err = null; s.tries = 0; });
       $('acct-out').hidden = !!u; $('acct-in').hidden = !u;
       uidNow = u ? u.uid : '';
