@@ -1319,6 +1319,7 @@ details.how .sec-note { margin: 6px 0 0; }
 .sy-row .ok { color: var(--jade); } .sy-row .no { color: var(--brick); } .sy-row .mid { color: var(--ochre); } .sy-row code { font-family: var(--mono, monospace); font-size: 13px; color: var(--ink-2); }
 .sy-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .sy-panel .pf-hint { margin: 8px 0 0; }
+.sy-panel .pf-hint.no { color: var(--brick); }
 </style>
 </head>
 <body>
@@ -3688,7 +3689,8 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       up.forEach((u) => { const li = el('li'); li.append(el('span', null, dTH(u.d) + ' · ' + u.name + (u.late ? ' (เลยกำหนด)' : '')), el('b', u.v < 0 ? 'neg' : 'pos', (u.v < 0 ? '−' : '+') + baht(Math.abs(u.v)))); ul.append(li); });
       box.append(el('h4', 'fc-h', 'รายการที่จะมาถึง'), ul); }
   };
-  { const fv = $('fc-var'); if (fv) { try { fv.checked = localStorage.getItem('vg-fcvar') === '1'; } catch (e) { /* ignore */ } fv.addEventListener('change', () => { try { localStorage.setItem('vg-fcvar', fv.checked ? '1' : '0'); } catch (e) { /* ignore */ } drawFc(); }); } }
+  { const fv = $('fc-var'); if (fv) { try { fv.checked = localStorage.getItem('vg-fcvar') === '1'; } catch (e) { /* ignore */ } fv.addEventListener('change', () => { try { localStorage.setItem('vg-fcvar', fv.checked ? '1' : '0'); } catch (e) { /* ignore */ } drawFc(); document.dispatchEvent(new Event('vg:loc')); });
+    document.addEventListener('vg:locin', () => { try { const v = localStorage.getItem('vg-fcvar') === '1'; if (fv.checked !== v) { fv.checked = v; drawFc(); } } catch (e) { /* ignore */ } }); } }
   const unpay = (it) => { const k = it.type === 'inc' ? 'got' : 'paid'; it.o[k] = it.o[k].filter((x) => x !== it.d); save(); refresh(); };
   const drawCal = () => {
     $('mc-month').textContent = ymTH(ym);
@@ -5460,6 +5462,12 @@ if (FB && window.VGPort) {
   const mine = () => { const h = {}; Object.keys(st).forEach((k) => { if (st[k] && st[k].ok) h[k] = fp(STORES[k].payload()); });
     const v = { name: devName, ver: window.VG_BUILD || '', n: window.VGGT ? window.VGGT.get().tx.length : 0, h };
     if (!mineLast || cj({ ...mineLast, at: 0 }) !== cj({ ...v, at: 0 })) mineLast = { ...v, at: Date.now() }; return mineLast; };
+  /* settings some pages keep in their own storage key (gold weekly budget/targets, หุ้นเทรด account size, forecast toggle): synced inside the money doc */
+  const LOCK = ['valuegrab-spotset-v1', 'vg-swing-v1', 'vg-fcvar'];
+  const locGet = () => { const o = {}; LOCK.forEach((k) => { try { const v = localStorage.getItem(k); if (v != null) o[k.replace(/[^a-z0-9]/gi, '_')] = v; } catch (e) { /* ignore */ } }); return o; };
+  const locSet = (o) => { let ch = false; LOCK.forEach((k) => { const v = o[k.replace(/[^a-z0-9]/gi, '_')]; if (typeof v !== 'string') return; try { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); ch = true; } } catch (e) { /* ignore */ } });
+    if (ch) document.dispatchEvent(new Event('vg:locin')); };
+  document.addEventListener('vg:loc', () => { if (window.VGSync) window.VGSync.push('money'); });
   const STORES = {
     portfolios: {
       label: 'พอร์ต',
@@ -5485,8 +5493,8 @@ if (FB && window.VGPort) {
     },
     money: {
       label: 'ข้อมูลเงินส่วนตัว',
-      payload: () => { const m = clean(window.VGMoney.get()); m.settings = { ...(m.settings || {}), app: window.VGPrefs ? window.VGPrefs.all() : {} }; return m; },
-      apply: (c) => { window.VGMoney.replace(c); if (window.VGPrefs && c.settings && c.settings.app) window.VGPrefs.replaceAll(c.settings.app); },
+      payload: () => { const m = clean(window.VGMoney.get()); m.settings = { ...(m.settings || {}), app: window.VGPrefs ? window.VGPrefs.all() : {} }; m.loc = locGet(); return m; },
+      apply: (c) => { const d = { ...c }; delete d.loc; window.VGMoney.replace(d); if (window.VGPrefs && c.settings && c.settings.app) window.VGPrefs.replaceAll(c.settings.app); if (c.loc) locSet(c.loc); },
       empty: () => { window.VGMoney.replace({}); if (window.VGPrefs) window.VGPrefs.replaceAll({}); try { localStorage.removeItem('valuegrab-tin-v1'); } catch (e) { /* ignore */ } },
       local: () => { const d = window.VGMoney.get(); const n = d.entries.length + d.accounts.length + d.debts.length + d.bills.length + d.goals.length + d.incomes.length; return { n, has: n > 0 || (window.VGPrefs && Object.keys(window.VGPrefs.all()).length > 0) }; },
       merge: (c) => { const l = window.VGMoney.get(); const pick = (k) => byId(c[k] || [], l[k] || []);
@@ -5793,7 +5801,9 @@ if (FB && window.VGPort) {
         else if (rows.some((r) => r.late)) { cls = 'bad'; t = 'ข้อมูลไม่ตรงบัญชี'; }
         else if (rows.some((r) => !r.same)) { cls = 'busy'; t = 'กำลังซิงค์…'; }
         else if (ot.some((o) => o.verOk === false || o.dataOk === false)) { cls = 'warn'; t = 'อีกเครื่องยังไม่ตรง'; }
-        else t = ot.length ? 'ตรงกันทุกเครื่อง' : 'ซิงค์แล้ว'; }
+        else if (!ot.length) { cls = 'warn'; t = 'ยังไม่เห็นอีกเครื่องในบัญชีนี้'; }
+        else t = 'ตรงกันทุกเครื่อง';
+        t += ' · บัญชี ' + uidNow.slice(-4).toUpperCase(); }
       chip.className = 'sy-chip ' + cls; $('sy-t').textContent = t; chip.title = t;
       if (P.hidden) return;
       const mk = (tag, c, x) => { const e = document.createElement(tag); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -5803,7 +5813,7 @@ if (FB && window.VGPort) {
       kids.push(uidNow ? row('บัญชี', [`${$('a-who').textContent} · รหัส ${uidNow.slice(-4).toUpperCase()}`, '']) : row('บัญชี', ['ยังไม่ล็อกอิน ข้อมูลในเครื่องนี้ไม่ซิงค์กับเครื่องอื่น', 'no']));
       rows.forEach((r) => kids.push(row(r.lab, [r.err || (r.busy ? 'กำลังบันทึก…' : r.same ? 'ตรงกับบัญชี ✓' : r.late ? 'ไม่ตรงกับบัญชี กำลังซิงค์ใหม่' : 'กำลังซิงค์…'), r.err || r.late ? 'no' : r.same ? 'ok' : 'mid'], [' · รหัสข้อมูล ', ''], [r.lh.slice(0, 4).toUpperCase(), 'code'])));
       if (uidNow) { kids.push(mk('h4', null, 'เครื่องอื่นในบัญชีนี้'));
-        if (!ot.length) kids.push(mk('p', 'pf-hint', 'ยังไม่เห็นเครื่องอื่น เครื่องอื่นต้องล็อกอินบัญชีเดียวกันและเปิดแอปสักครั้ง'));
+        if (!ot.length) kids.push(mk('p', 'pf-hint no', 'ยังไม่เห็นเครื่องอื่นในบัญชีนี้ ถ้าอีกเครื่องเปิดแอปอยู่ แปลว่าล็อกอินคนละบัญชี ดูรหัสบัญชี 4 ตัวบนป้ายของทั้งสองเครื่อง ต้องเหมือนกัน ถ้าไม่เหมือน ให้ออกจากระบบในเครื่องนั้นแล้วล็อกอินด้วยวิธีเดียวกับเครื่องนี้ (Google หรืออีเมลเดียวกัน)'));
         ot.forEach((o) => kids.push(row(o.d.name || 'อีกเครื่อง',
           o.verOk === false ? [`เวอร์ชันเก่า ${vshort(o.d.ver)}`, 'no'] : o.verOk ? ['เวอร์ชันเดียวกัน ✓', 'ok'] : ['ยังไม่รู้เวอร์ชัน', 'mid'], [' · ', ''],
           o.dataOk === null ? ['เทียบข้อมูลไม่ได้ เครื่องนั้นต้องเปิดแอปเวอร์ชันใหม่ก่อน', 'mid'] : o.dataOk ? ['ข้อมูลตรงกัน ✓', 'ok'] : [`${o.bad.map((k) => STORES[k].label).join(', ')}ยังไม่ตรง`, 'no'],

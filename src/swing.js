@@ -8,7 +8,9 @@
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const KEY = 'vg-swing-v1';
   let set = { acct: 5000, risk: 1 }; try { set = { ...set, ...(JSON.parse(localStorage.getItem(KEY) || '{}') || {}) }; } catch (e) { /* defaults */ }
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) { /* ignore */ } };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) { /* ignore */ } document.dispatchEvent(new Event('vg:loc')); };
+  document.addEventListener('vg:locin', () => { try { set = { acct: 5000, risk: 1, ...(JSON.parse(localStorage.getItem(KEY) || '{}') || {}) }; } catch (e) { return; }
+    [['sx-acct', 'acct'], ['sx-risk', 'risk']].forEach(([id, k]) => { const x = $(id); if (x && document.activeElement !== x) x.value = set[k]; }); if (H) draw(); });
   const usd = (v) => (v == null || !isFinite(v) ? '–' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const pc = (v) => (v == null ? '–' : (v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%');
   let H = null, busy = false, err = '';

@@ -16,7 +16,10 @@
   const G = { buy: ['buy', 'ราคาดี ทยอยซื้อได้'], knife: ['watch', 'ถูกแต่ยังร่วง แบ่งซื้อทีละน้อย'], dca: ['', 'ราคาปกติ ซื้อสะสมตามแผน'], wait: ['watch', 'แพงขึ้นมาแล้ว ซื้อน้อยลง รอย่อ'], hot: ['trap', 'ร้อนแรง ไม่ควรซื้อเพิ่ม'] };
   const H = { good: ['buy', 'ควรถือรอ'], ok: ['', 'ถือได้ ยังไม่ชัด'], weak: ['trap', 'ไม่ควรถือรอ'] };
   let set = { week: 1000, tpct: 15, res: 0 }; try { set = { ...set, ...(JSON.parse(localStorage.getItem(KEY) || '{}') || {}) }; } catch (e) { /* defaults */ }
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) { /* ignore */ } };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) { /* ignore */ } document.dispatchEvent(new Event('vg:loc')); };
+  /* settings arrived from the account (synced inside the money doc as loc) */
+  document.addEventListener('vg:locin', () => { try { set = { week: 1000, tpct: 15, res: 0, ...(JSON.parse(localStorage.getItem(KEY) || '{}') || {}) }; } catch (e) { return; }
+    [['sw-week', 'week'], ['sw-tpct', 'tpct'], ['sw-res', 'res']].forEach(([id, k]) => { const x = $(id); if (x && document.activeElement !== x) x.value = set[k]; }); if (loaded) draw(); });
 
   const bars = {}, live = {}, tt = {}; let ws = null, on = false, lastTick = 0, lastPoll = 0, err = '', loaded = false;
   const fx = () => (window.VG && window.VG.fx) || 33;

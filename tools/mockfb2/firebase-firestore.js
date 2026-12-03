@@ -1,0 +1,11 @@
+const call = (op, p, d) => window.__fs(op, p, d === undefined ? null : JSON.stringify(d)).then((v) => (v == null ? null : JSON.parse(v)));
+export const getFirestore = () => ({});
+export const doc = (f, c, id) => ({ path: c + '/' + id });
+export const serverTimestamp = () => 'TS';
+const snap = (v) => ({ exists: () => v != null, data: () => JSON.parse(JSON.stringify(v)), metadata: { hasPendingWrites: false } });
+export const getDoc = async (r) => snap(await call('get', r.path));
+export const getDocFromServer = getDoc;
+export const setDoc = async (r, d) => { await call('set', r.path, d); };
+export const deleteDoc = async (r) => { await call('del', r.path); };
+export const onSnapshot = (r, cb) => { let last = '\u0000'; let on = true; const tick = async () => { if (!on) return; const v = await call('get', r.path); const j = JSON.stringify(v); if (j !== last) { last = j; cb(snap(v)); } setTimeout(tick, 400); }; tick(); return () => { on = false; }; };
+export const runTransaction = async (f, fn) => { const sets = []; const out = await fn({ get: async (r) => snap(await call('get', r.path)), set: (r, d) => sets.push([r, d]) }); for (const [r, d] of sets) await call('set', r.path, d); return out; };
