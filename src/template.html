@@ -5510,6 +5510,7 @@ if (FB && window.VGPort) {
     /* ValueGrab keeps its sign-in in its own named app. The durian page on the same site signs the DEFAULT app in anonymously,
        which silently replaced Mon's account on the computer (account with no email, data split from the phone). */
     const app = initializeApp(FB, 'valuegrab'); const auth = A.getAuth(app); auth.languageCode = 'th'; const fs = F.getFirestore(app);
+    let outByMe = false;
     const ready = (a) => new Promise((r) => { const un = A.onAuthStateChanged(a, () => { if (un) un(); r(); }); });
     /* one-time move: a real (not anonymous) sign-in still on the default app comes over, so nobody has to log in again */
     try { const a0 = A.getAuth(initializeApp(FB)); await Promise.all([ready(a0), ready(auth)]);
@@ -5698,7 +5699,13 @@ if (FB && window.VGPort) {
       }, (e) => { console.warn(e); s.listenErr = e.code || e.message; s.unsub = null; const u = uidNow;
         setTimeout(() => { if (s.ok && uidNow === u && !s.unsub) { pull(k).catch(() => {}); listen(k); } }, 5000); }); };
 
-    A.onAuthStateChanged(auth, async (u) => { if (u && u.isAnonymous) u = null; /* an anonymous user is never Mon's account */
+    /* sign-in log on this device (last 20 changes): who was signed in when, so a surprise sign-out can be traced later */
+    const ALK = 'vg-authlog'; const alog = () => { try { return JSON.parse(localStorage.getItem(ALK) || '[]'); } catch (e) { return []; } };
+    let alast = null; const anote = (u, why) => { const id = u ? u.uid.slice(-4).toUpperCase() : ''; const k = id + (u && u.isAnonymous ? 'a' : '');
+      if (alast === k) return; const was = alast; alast = k; const a = alog(), prev = a[0]; if (was === null && prev && prev.k === k) return;
+      a.unshift({ at: Date.now(), k, id, mail: u ? (u.email || '') : '', anon: !!(u && u.isAnonymous), why: why || '', page: location.pathname }); try { localStorage.setItem(ALK, JSON.stringify(a.slice(0, 20))); } catch (e) { /* ignore */ } };
+    window.VGAuthLog = alog;
+    A.onAuthStateChanged(auth, async (u) => { anote(u, outByMe ? 'กดออกจากระบบเอง' : ''); outByMe = false; if (u && u.isAnonymous) u = null; /* an anonymous user is never Mon's account */
       Object.values(st).forEach((s) => { if (s.unsub) s.unsub(); clearTimeout(s.retry); s.unsub = null; s.ref = null; s.ok = false; s.err = null; s.tries = 0; });
       $('acct-out').hidden = !!u; $('acct-in').hidden = !u;
       uidNow = u ? u.uid : '';
@@ -5842,6 +5849,9 @@ if (FB && window.VGPort) {
           o.dataOk === null ? ['เทียบข้อมูลไม่ได้ เครื่องนั้นต้องเปิดแอปเวอร์ชันใหม่ก่อน', 'mid'] : o.dataOk ? ['ข้อมูลตรงกัน ✓', 'ok'] : [`${o.bad.map((k) => STORES[k].label).join(', ')}ยังไม่ตรง`, 'no'],
           [` · อัปเดตสถานะ ${ago(o.d.at)}`, ''])));
         kids.push(mk('p', 'pf-hint', 'รหัสข้อมูล 4 ตัวต้องเหมือนกันทุกเครื่อง ถ้าอีกเครื่องยังไม่ตรง ให้เปิดแอปในเครื่องนั้น รอ 10–20 วินาที แล้วดูที่นี่อีกครั้ง')); }
+      { const lg = (window.VGAuthLog ? window.VGAuthLog() : []).slice(0, 5);
+        if (lg.length) { const d = mk('details'); d.append(mk('summary', 'pf-hint', 'ประวัติการล็อกอินในเครื่องนี้'));
+          lg.forEach((x) => d.append(mk('p', 'pf-hint', `${new Date(x.at).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${x.k ? (x.anon ? 'บัญชีไม่ระบุตัวตน ' : '') + 'บัญชี ' + x.id + (x.mail ? ' ' + x.mail : '') : 'ออกจากระบบ'}${x.why ? ' (' + x.why + ')' : ''}`))); kids.push(d); } }
       const btns = mk('div', 'sy-btns');
       if (!uidNow) { kids.push(mk('p', 'pf-hint', 'ข้อมูลจะเป็นชุดเดียวกันทุกเครื่องเมื่อล็อกอินบัญชีเดียวกัน (อีเมลเดียวกับในคอม) เหมือนบัญชีเกม ออกจากระบบแล้วข้อมูลก็ยังอยู่ในบัญชี'));
         const b = mk('button', 'btn-solid', 'ล็อกอินเพื่อซิงค์'); b.type = 'button';
@@ -5869,7 +5879,7 @@ if (FB && window.VGPort) {
       Object.values(st).forEach((s) => clearTimeout(s.timer));
       /* data stays on the device; the base copies go, so the next sign-in only adds (never reads the device as "deleted everything") */
       Object.keys(STORES).forEach((k) => { try { localStorage.removeItem(bKey(k)); } catch (e) { /* ignore */ } });
-      await A.signOut(auth);
+      outByMe = true; await A.signOut(auth);
       msg('ออกจากระบบแล้ว ข้อมูลยังอยู่ในเครื่องนี้และในบัญชี');
     });
   } catch (e) { console.warn(e); msg('โหลดระบบบัญชีไม่สำเร็จ ยังใช้แบบเก็บในเครื่องได้ตามปกติ', true); }
