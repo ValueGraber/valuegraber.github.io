@@ -1320,6 +1320,22 @@ details.how .sec-note { margin: 6px 0 0; }
 .sy-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .sy-panel .pf-hint { margin: 8px 0 0; }
 .sy-panel .pf-hint.no { color: var(--brick); }
+/* btc oi page */
+#boi-strip .v.pos, #boi-strip .v.neg { font-variant-numeric: tabular-nums; }
+.boi-st-n { font-size: 22px; font-weight: 600; line-height: 1.3; }
+.boi-st-n.pos { color: var(--jade); } .boi-st-n.neg { color: var(--brick); }
+.boi-st-m { font-size: 15px; color: var(--ink-2); margin: 2px 0 14px; }
+.boi-sigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.boi-sig { border-top: 1px solid var(--line); padding-top: 10px; font-size: 15px; }
+.boi-sig b { display: block; font-size: 14px; margin-bottom: 2px; }
+#boi-chart { margin-top: 6px; min-height: 220px; }
+.boi-leg { font-size: 13px; color: var(--ink-3); display: flex; gap: 16px; margin-top: 4px; }
+.boi-leg i { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+.boi-lv { min-width: 0; } .boi-lv td.l { white-space: normal; }
+.boi-lv tr.here td { background: var(--accent-soft); font-weight: 600; }
+.boi-bias { font-size: 17px; font-weight: 600; margin: 12px 0 2px; }
+.boi-bias.pos { color: var(--jade); } .boi-bias.neg { color: var(--brick); }
+.boi-learn td, .boi-learn th { white-space: normal; }
 </style>
 </head>
 <body>
@@ -1517,6 +1533,41 @@ details.how .sec-note { margin: 6px 0 0; }
         <li><b>หมดเวลา</b> เหลือ 21 วันแล้วยังไม่ถึงเป้า ให้ออก</li>
         <li><b>ขนาดไม้</b> เสียได้ไม่เกิน 1–2% ของเงินทุนต่อไม้ และกำไรต่อความเสี่ยงอย่างน้อย 1:2</li>
       </ul>
+    </div>
+  </section>
+
+  <section id="boi" data-sub="boi">
+    <div class="sec-head"><h2>BTC: อ่าน OI</h2></div>
+    <p class="sec-note">OI (open interest) คือจำนวนสัญญา futures ที่ยังเปิดค้างอยู่ ดูคู่กับราคาจะรู้ว่าเงินใหม่ไหลเข้าฝั่งไหน หรือแค่คนปิดหนี ข้อมูลจาก Binance futures อัปเดตทุก 1 นาทีขณะเปิดหน้านี้</p>
+    <div class="strip" id="boi-strip"></div>
+    <div class="panel" id="boi-state"></div>
+    <div class="panel" style="margin-top:16px"><h3>OI เทียบราคา 72 ชั่วโมง</h3><div id="boi-chart" class="chart"></div>
+      <div class="boi-leg"><span><i style="background:var(--accent)"></i>OI</span><span><i style="background:var(--ink-3)"></i>ราคา</span></div></div>
+    <p class="pf-hint" style="margin:12px 4px">ราคาจาก Binance อาจต่างจาก Exness เล็กน้อย ทุกอย่างเป็นการประมาณ ไม่ใช่คำแนะนำการลงทุน</p>
+  </section>
+
+  <section id="boisd" data-sub="boisd">
+    <div class="panel" id="boi-sd"></div>
+  </section>
+
+  <section id="boilearn" data-sub="boilearn">
+    <div class="panel">
+      <p>ทดสอบกับ BTC แท่ง 1 ชม. ปี 2023 ถึง ธ.ค. 2026 ดูราคาและ OI ย้อนหลัง 24 ชม. แล้ววัดผล 24 ชม. ถัดไป (ปกติเฉลี่ย +0.11%)</p>
+      <div class="scroll"><table class="tbl boi-learn" style="min-width:0">
+        <tr><th class="l">ราคา / OI</th><th class="l">ความหมาย</th><th>24 ชม. ถัดไป</th></tr>
+        <tr><td class="l">ขึ้น / เพิ่ม</td><td class="l">Buy ใหม่เข้า เทรนด์ขึ้นแข็ง</td><td class="pos">+0.25%</td></tr>
+        <tr><td class="l">ลง / เพิ่ม</td><td class="l">Sell ใหม่เข้า ขาลงแข็ง</td><td class="neg">−0.24%</td></tr>
+        <tr><td class="l">ลง / ลด</td><td class="l">Buy โดนล้าง ใกล้เด้ง</td><td class="pos">+0.25% (ขึ้น 56%)</td></tr>
+        <tr><td class="l">ขึ้น / ลด</td><td class="l">Sell ปิดหนี เทรนด์อ่อน</td><td>+0.19%</td></tr>
+      </table></div>
+      <h4>ระบบที่ผ่านการทดสอบ</h4>
+      <ul>
+        <li><b>หลุดกรอบ 2SD + OI ยืนยัน</b> ชนะ 42% เฉลี่ย +1.6%/เดือน ที่เสี่ยง 1% ต่อไม้ DD −21% (2023 +28%, 2024 +44%, 2025 +20%, 2026 −3%)</li>
+        <li><b>OI ร่วง → Buy</b> ชนะ 58% PF 1.77 เกิดไม่บ่อย (98 ครั้งใน 4 ปี)</li>
+        <li><b>กรอบ SD รายวัน เพิ่มไม้ที่ +1 ทิศตาม OI</b> เฉลี่ย +0.9%/เดือน DD −15% ปี 2025–2026 ไม่บวก</li>
+        <li>กริดสวนเทรนด์ (แก้ไม้ที่ −1 −2) และขายที่ +1 รอกลับ SD0 ขาดทุนทุกแบบที่ลอง</li>
+      </ul>
+      <p>OI บอกแค่เงินไหลเข้าหรือออก ใช้เป็นตัวกรองทิศ ไม่ใช่สัญญาณเดี่ยว</p>
     </div>
   </section>
 
@@ -4146,12 +4197,13 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       ['gt', 'เทรดทอง', 'scan', [['gtc'], ['gtj', 'ไม้ของฉัน', 'ไม้ที่เปิดอยู่ ไม้ที่ปิดแล้ว และจดแบบละเอียด', true], ['gtd', 'ปฏิทินกำไรขาดทุน', 'กำไรขาดทุนรายวัน และอัตราชนะของไม้ที่จด', true], ['gttm', 'ไทม์แมชชีน', 'เล่นอนาคตของไม้นี้ 10,000 รอบ ก่อนเข้าจริง', false], ['gtr', 'ขนาดไม้และเงินที่ยอมเสีย', 'เงินที่ยอมเสียต่อไม้ ใช้คำนวณ lot ตอนจดไม้และในหน้าถ้าเข้าทุกไม้', false]]],
       ['gtpp', 'ถ้าเข้าทุกไม้', 'scan', [['gtall'], ['gtbt', 'ทดสอบย้อนหลังหลายปี', 'โหลดข้อมูลหลายปี แล้วตัดสินว่าแต่ละท่าใช้ได้ไหม', false]]],
       ['opt', 'ออปชั่น', 'scan', [['opt'], ['optplan', 'วางแผนเทรด', 'เลือกสัญญา จุดทำกำไร จุดตัดขาดทุน และขนาดไม้', true], ['optpaper', 'เทรดจำลอง', 'ฝึกด้วยเงินปลอม ราคาจริง ระบบปิดให้ตามแผน', true], ['optlearn', 'หลักจุดเข้า-ออก', 'สรุปกฎที่ระบบใช้ตัดสิน', false]]],
+      ['boi', 'BTC OI', 'scan', [['boi'], ['boisd', 'กรอบ SD รายวัน', 'SD0 ±1 ±2 ของวันนี้ และแผนเข้า เพิ่มไม้ ปิด', true], ['boilearn', 'วิธีอ่านและผลทดสอบ', 'แต่ละแบบของราคากับ OI หมายถึงอะไร ทดสอบแล้วได้เท่าไร', false]]],
       ['plan', 'แผน DCA', 'port', [['hold'], ['cal', 'ปฏิทินหุ้นของฉัน', 'วันประกาศงบและวันขึ้นเครื่องหมาย XD', false], ['grow', 'การเติบโตและเป้าหมาย', 'พอร์ตโตแค่ไหน เทียบกับซื้อ S&P 500', false]]],
       ['log', 'บันทึก', 'port', [['add']]]],
     biz: [['main', 'สรุปและจด', 'biz', [['sum'], ['add']]], ['docs', 'เอกสารและสต็อก', 'biz', [['inv'], ['prod']]], ['tax', 'ภาษี', 'biz', [['tax']]]],
   };
   /* invest has many pages: a first row of 4 groups, then the pages of the chosen group */
-  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp']], ['opt', 'ออปชั่น', ['opt']]] };
+  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
   const catOf = (tab, page) => (CATS[tab] || []).find((c) => c[2].includes(page));
   const TABS = ['home', 'money', 'invest', 'biz'], VIEWS = ['home', 'money', 'scan', 'port', 'biz'];
   let ACC = {}; try { ACC = JSON.parse(localStorage.getItem('vg-acc') || '{}') || {}; } catch (e) { /* ignore */ }
@@ -4251,6 +4303,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       s2.append(row('ถ้าเข้าทุกไม้', 'ถ้าเข้าทุกสัญญาณของแต่ละท่า จะได้หรือเสียเท่าไร', '', '', 'gtpp')); }
     const s3 = sec('อื่นๆ');
     s3.append(row('ออปชั่น', 'สัญญาณ แผนเทรด และเทรดจำลอง', '', '', 'opt'));
+    s3.append(row('BTC OI', 'อ่านเงินไหลเข้าออก สัญญาณ และกรอบ SD รายวัน', '', '', 'boi'));
     box.append(el('p', 'pf-hint', 'ตัวเลขทั้งหมดเป็นการประมาณ ไม่ใช่คำแนะนำการลงทุน'));
   };
   ['vg:view', 'vg:ready', 'vg:data'].forEach((e) => document.addEventListener(e, () => setTimeout(drawOv, 0)));
@@ -5388,6 +5441,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
 /*OPTIONS*/
 /*SWING*/
 /*GTRADE*/
+/*BTCOI*/
 </script>
 <script type="module">
 /* account sync (Firebase): each signed-in user reads/writes only portfolios/{uid} and business/{uid} */
