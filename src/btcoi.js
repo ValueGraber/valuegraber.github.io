@@ -1,4 +1,4 @@
-/* invest → BTC → page `boi` (window.VGBoi). BTC open interest from Binance USDT-M futures (public, CORS ok):
+/* invest → BTC → page `boi` and invest → ทอง → page `xoi` (window.VGBoi). BTC / gold (XAUUSDT) open interest from Binance USDT-M futures (public, CORS ok):
    fapi/v1/klines 1h×200 + 1d×25, futures/data/openInterestHist 1h×200, fapi/v1/openInterest (now).
    State = price vs OI over 24 h (±2% OI, price flat < 1%). Signals from the EA project:
    OI101 = 1h close beyond 48-bar mean ± 2 SD while OI 24 h > +2% → SL 1.5 SD, TP 3 SD, 72 h;
@@ -9,18 +9,36 @@
   const $ = (id) => document.getElementById(id);
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const F = 'https://fapi.binance.com';
-  const S = 'BTCUSDT';
+  /* one module, two pages: `boi` (cat BTC) and `xoi` (cat ทอง) share the sections boi/boisd/boilearn */
+  const CFG = {
+    boi: { s: 'BTCUSDT', name: 'BTC', d: 0, unit: 'BTC', fP: 3, fO: 3, fSL: 4,
+      period: 'BTC แท่ง 1 ชม. ปี 2023 ถึง ธ.ค. 2026', base: '+0.11%',
+      reg: [['+0.25%', 'pos'], ['−0.24%', 'neg'], ['+0.25% (ขึ้น 56%)', 'pos'], ['+0.19%', '']],
+      sys: [['หลุดกรอบ 2SD + OI ยืนยัน', 'ชนะ 42% เฉลี่ย +1.6%/เดือน ที่เสี่ยง 1% ต่อไม้ DD −21% (2023 +28%, 2024 +44%, 2025 +20%, 2026 −3%)'],
+        ['OI ร่วง → Buy', 'ชนะ 58% PF 1.77 เกิดไม่บ่อย (98 ครั้งใน 4 ปี)'],
+        ['กรอบ SD รายวัน เพิ่มไม้ที่ +1 ทิศตาม OI', 'เฉลี่ย +0.9%/เดือน DD −15% ปี 2025–2026 ไม่บวก'],
+        ['กริดสวนเทรนด์ และขายที่ +1 รอกลับ SD0', 'ขาดทุนทุกแบบที่ลอง']] },
+    xoi: { s: 'XAUUSDT', name: 'ทอง', d: 2, unit: 'oz', fP: 1.5, fO: 3, fSL: 1.5,
+      period: 'ทอง XAUUSDT แท่ง 1 ชม. ธ.ค. 2025 ถึง ธ.ค. 2026 (Binance เพิ่งเปิดสัญญานี้ มีข้อมูลแค่ปีเดียว)', base: '−0.02%',
+      reg: [['+0.17% (ขึ้น 60%)', 'pos'], ['−0.08%', 'neg'], ['+0.05% (ขึ้น 55%)', 'pos'], ['+0.01%', '']],
+      sys: [['หลุดกรอบ 2SD + OI ยืนยัน', 'ชนะ 40% PF 1.23 ทั้งปี +30% ที่เสี่ยง 1% ต่อไม้ DD −12% (ไม่กรอง OI ได้ใกล้กันแต่ DD −25%)'],
+        ['OI ร่วง → Buy (ราคาลงเกิน 1.5% OI ลดเกิน 3%)', 'ชนะ 55% PF 1.57 แต่มีแค่ 31 ครั้งในปี'],
+        ['กรอบ SD รายวัน เพิ่มไม้ที่ +1 ทิศตาม OI', 'PF 1.31 ทั้งปี +16% DD −15%'],
+        ['เข้า SD0 ทุกวันไม่เลือกทิศ หรือแก้ไม้ที่ −1', 'ขาดทุน']] },
+  };
+  const key = () => (document.body.dataset.page === 'xoi' ? 'xoi' : 'boi');
+  let C = CFG.boi;
   const num = (v, d = 0) => (v == null || !isFinite(v) ? '–' : (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
   const pct = (v, d = 2) => (v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : '') + v.toFixed(d) + '%');
   const hm = (t) => new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
   const dm = (t) => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
   const TH = 2, FLAT = 1;
-  let D = null, busy = false, err = '', timer = 0;
+  let D = null, busy = false, err = '', timer = 0; const CACHE = {};
 
   const get = async (p) => { const r = await fetch(F + p); if (!r.ok) throw new Error('Binance ' + r.status); return r.json(); };
 
   async function load() {
-    if (busy) return; busy = true;
+    if (busy) return; busy = true; const k = key(), S = CFG[k].s;
     try {
       const [k1, kd, oh, on] = await Promise.all([
         get(`/fapi/v1/klines?symbol=${S}&interval=1h&limit=200`),
@@ -30,10 +48,10 @@
       const bars = k1.map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] }));
       const days = kd.map((x) => ({ t: +x[0], o: +x[1], c: +x[4] }));
       const oi = oh.map((x) => ({ t: +x.timestamp, v: +x.sumOpenInterest })).sort((a, b) => a.t - b.t);
-      D = calc(bars, days, oi, { t: +on.time || Date.now(), v: +on.openInterest });
+      CACHE[k] = calc(bars, days, oi, { t: +on.time || Date.now(), v: +on.openInterest }, CFG[k]); if (k === key()) D = CACHE[k];
       err = '';
     } catch (e) { err = 'โหลดข้อมูลจาก Binance ไม่ได้ (' + (e.message || e) + ')'; }
-    busy = false; draw();
+    busy = false; if (k === key()) draw();
   }
 
   const oiAt = (oi, t) => { let v = null; for (const p of oi) { if (p.t <= t) v = p.v; else break; } return v; };
@@ -48,7 +66,7 @@
     return { k: 'flat', n: `OI นิ่ง (ไม่เกิน ±${TH}%)`, m: 'ยังไม่มีสัญญาณชัด รอ', c: '' };
   }
 
-  function calc(bars, days, oi, now) {
+  function calc(bars, days, oi, now, cf = CFG.boi) {
     const n = bars.length, last = bars[n - 1];
     const pNow = last.c, p24 = bars[n - 25].c;
     const oi24 = oiAt(oi, now.t - 864e5);
@@ -64,7 +82,7 @@
     let dir = 0;
     if (doiC != null && doiC > TH) { if (c1.c > bS.m + 2 * bS.sd) dir = 1; else if (c1.c < bS.m - 2 * bS.sd) dir = -1; }
     const bo = { dir, at: tClose, e: c1.c, sl: c1.c - dir * 1.5 * bS.sd, tp: c1.c + dir * 3 * bS.sd, doi: doiC, up: bN.m + 2 * bN.sd, dn: bN.m - 2 * bN.sd, mid: bN.m, sd: bN.sd };
-    const flush = dp < -3 && doi != null && doi < -3;
+    const flush = dp < -cf.fP && doi != null && doi < -cf.fO;
     // daily SD map
     const L = days.length - 1, today = days[L];
     const r = []; for (let j = L - 20; j < L; j++) r.push(Math.log(days[j].c / days[j - 1].c));
@@ -83,10 +101,10 @@
   function strip() {
     const s = $('boi-strip'); if (!s) return; s.replaceChildren();
     const cell = (k, v, h, c) => { const d = el('div'); d.append(el('div', 'k', k), el('div', 'v' + (c ? ' ' + c : ''), v), el('div', 'h', h || '')); s.append(d); };
-    cell('ราคา BTC', D ? '$' + num(D.pNow, 0) : '–', D ? 'Binance futures · ' + hm(D.at) : '');
+    cell('ราคา ' + C.name, D ? '$' + num(D.pNow, C.d) : '–', D ? 'Binance futures · ' + hm(D.at) : '');
     cell('ราคา 24 ชม.', D ? pct(D.dp) : '–', '', D && D.dp >= 0 ? 'pos' : 'neg');
     cell('OI 24 ชม.', D ? pct(D.doi) : '–', 'เงินไหลเข้า (+) หรือออก (−)', D && D.doi >= 0 ? 'pos' : 'neg');
-    cell('OI ตอนนี้', D ? num(D.oiNow, 0) + ' BTC' : '–', 'สัญญาที่ยังเปิดค้างทั้งหมด');
+    cell('OI ตอนนี้', D ? num(D.oiNow, 0) + ' ' + C.unit : '–', D ? `ราว $${num(D.oiNow * D.pNow / 1e6, 0)} ล้าน ที่ยังเปิดค้าง` : '');
   }
 
   function chart() {
@@ -124,14 +142,14 @@
     const r1 = el('div', 'boi-sig');
     r1.append(el('b', '', 'หลุดกรอบ 2SD + OI ยืนยัน'));
     if (bo.dir) {
-      r1.append(el('div', bo.dir > 0 ? 'pos' : 'neg', `${bo.dir > 0 ? 'Buy' : 'Sell'} แถว $${num(bo.e, 0)} (แท่งปิด ${hm(bo.at)})`),
-        el('div', 'pf-hint', `SL $${num(bo.sl, 0)} · TP $${num(bo.tp, 0)} · ถือไม่เกิน 72 ชม.`));
+      r1.append(el('div', bo.dir > 0 ? 'pos' : 'neg', `${bo.dir > 0 ? 'Buy' : 'Sell'} แถว $${num(bo.e, C.d)} (แท่งปิด ${hm(bo.at)})`),
+        el('div', 'pf-hint', `SL $${num(bo.sl, C.d)} · TP $${num(bo.tp, C.d)} · ถือไม่เกิน 72 ชม.`));
     } else {
-      r1.append(el('div', 'pf-hint', `ยังไม่มี · แท่ง 1 ชม. ต้องปิดเหนือ $${num(bo.up, 0)} หรือใต้ $${num(bo.dn, 0)} และ OI 24 ชม. เพิ่มเกิน ${TH}% (ตอนนี้ ${pct(bo.doi, 1)})`));
+      r1.append(el('div', 'pf-hint', `ยังไม่มี · แท่ง 1 ชม. ต้องปิดเหนือ $${num(bo.up, C.d)} หรือใต้ $${num(bo.dn, C.d)} และ OI 24 ชม. เพิ่มเกิน ${TH}% (ตอนนี้ ${pct(bo.doi, 1)})`));
     }
     const r2 = el('div', 'boi-sig');
     r2.append(el('b', '', 'OI ร่วง (Buy เด้ง)'));
-    r2.append(D.flush ? el('div', 'pos', 'มีสัญญาณ: Buy ถือ 24 ชม. SL 4%') : el('div', 'pf-hint', 'ยังไม่มี · ต้องราคาลงเกิน 3% และ OI ลดเกิน 3% ใน 24 ชม.'));
+    r2.append(D.flush ? el('div', 'pos', `มีสัญญาณ: Buy ถือ 24 ชม. SL ${C.fSL}%`) : el('div', 'pf-hint', `ยังไม่มี · ต้องราคาลงเกิน ${C.fP}% และ OI ลดเกิน ${C.fO}% ใน 24 ชม.`));
     sig.append(r1, r2);
     b.append(sig);
     if (err) b.append(el('p', 'pf-hint neg', err + ' · แสดงข้อมูลล่าสุดที่โหลดได้'));
@@ -141,7 +159,7 @@
     const b = $('boi-sd'); if (!b) return; b.replaceChildren();
     if (!D) { b.append(el('p', 'pf-hint', err || 'กำลังโหลด…')); return; }
     const s = D.sdMap;
-    b.append(el('p', 'pf-hint', `SD0 = ราคาเปิด ${dm(s.t)} · 1SD = ${s.sig.toFixed(2)}% ของราคา ($${num(s.sd, 0)}) จากความผันผวน 20 วัน`));
+    b.append(el('p', 'pf-hint', `SD0 = ราคาเปิด ${dm(s.t)} · 1SD = ${s.sig.toFixed(2)}% ของราคา ($${num(s.sd, C.d)}) จากความผันผวน 20 วัน`));
     const t = el('table', 'tbl boi-lv'); const tb = el('tbody');
     const hd = el('tr'); hd.append(el('th', 'l', 'ระดับ'), el('th', '', 'ราคา'), el('th', 'l', s.bias < 0 ? 'แผน (ทิศ Sell)' : 'แผน (ทิศ Buy)')); t.append(hd);
     const plan = { 2: 'TP ไม้ทั้งหมด', 1: 'เปิดเพิ่ม 1 ไม้ ย้าย SL มาที่ SD0', 0: 'เข้าไม้แรก', '-1': 'SL ถ้ายังไม่ได้เพิ่มไม้', '-2': '' };
@@ -149,7 +167,7 @@
       const tr = el('tr'); const here = s.at >= k - 0.5 && s.at < k + 0.5;
       if (here) tr.className = 'here';
       const kk = s.bias < 0 ? -k : k;
-      tr.append(el('td', 'l', (k > 0 ? '+' : '') + k + 'SD' + (here ? ' ◀ ราคาอยู่ตรงนี้' : '')), el('td', '', '$' + num(s.o + k * s.sd, 0)), el('td', 'l', s.bias < 0 ? (plan[kk] || '').replace('Buy', 'Sell') : plan[k] || ''));
+      tr.append(el('td', 'l', (k > 0 ? '+' : '') + k + 'SD' + (here ? ' ◀ ราคาอยู่ตรงนี้' : '')), el('td', '', '$' + num(s.o + k * s.sd, C.d)), el('td', 'l', s.bias < 0 ? (plan[kk] || '').replace('Buy', 'Sell') : plan[k] || ''));
       tb.append(tr);
     }
     t.append(tb);
@@ -159,13 +177,25 @@
       el('p', 'pf-hint', `ตอนนี้ราคาอยู่ ${s.at >= 0 ? '+' : ''}${s.at.toFixed(2)}SD · เมื่อวาน ราคา ${pct(s.bdp, 1)} OI ${pct(s.bdoi, 1)} · ปิดทุกไม้ตอนจบวัน (07:00 ไทย)`));
   }
 
-  function draw() { strip(); stateCard(); chart(); sdCard(); }
+  function learn() {
+    const b = $('boi-learnbox'); if (!b) return; b.replaceChildren();
+    b.append(el('p', '', `ทดสอบกับ ${C.period} ดูราคาและ OI ย้อนหลัง 24 ชม. แล้ววัดผล 24 ชม. ถัดไป (ปกติเฉลี่ย ${C.base})`));
+    const t = el('table', 'tbl boi-learn'); t.style.minWidth = '0';
+    const hd = el('tr'); hd.append(el('th', 'l', 'ราคา / OI'), el('th', 'l', 'ความหมาย'), el('th', '', '24 ชม. ถัดไป')); t.append(hd);
+    [['ขึ้น / เพิ่ม', 'Buy ใหม่เข้า เทรนด์ขึ้นแข็ง'], ['ลง / เพิ่ม', 'Sell ใหม่เข้า ขาลงแข็ง'], ['ลง / ลด', 'Buy โดนล้าง ใกล้เด้ง'], ['ขึ้น / ลด', 'Sell ปิดหนี เทรนด์อ่อน']].forEach((r, i) => {
+      const tr = el('tr'); tr.append(el('td', 'l', r[0]), el('td', 'l', r[1]), el('td', C.reg[i][1], C.reg[i][0])); t.append(tr); });
+    const w = el('div', 'scroll'); w.append(t);
+    const ul = el('ul'); for (const [h, x] of C.sys) { const li = el('li'); li.append(el('b', '', h), document.createTextNode(' ' + x)); ul.append(li); }
+    b.append(w, el('h4', '', 'ระบบที่ผ่านการทดสอบ'), ul, el('p', '', 'OI บอกแค่เงินไหลเข้าหรือออก ใช้เป็นตัวกรองทิศ ไม่ใช่สัญญาณเดี่ยว'));
+  }
+  function draw() { const ti = $('boi-title'); if (ti) ti.textContent = C.name + ': อ่าน OI'; strip(); stateCard(); chart(); sdCard(); learn(); }
 
-  const shown = () => document.body.dataset.page === 'boi' && document.visibilityState === 'visible';
+  const shown = () => (document.body.dataset.page === 'boi' || document.body.dataset.page === 'xoi') && document.visibilityState === 'visible';
   function tickOn() {
     clearInterval(timer); timer = 0;
     if (!shown()) return;
-    if (!D || Date.now() - D.at > 50e3) load(); else draw();
+    C = CFG[key()]; D = CACHE[key()] || null;
+    if (!D || Date.now() - D.at > 50e3) { draw(); load(); } else draw();
     timer = setInterval(() => { if (shown()) load(); else { clearInterval(timer); timer = 0; } }, 60e3);
   }
   document.addEventListener('vg:view', () => setTimeout(tickOn, 30));

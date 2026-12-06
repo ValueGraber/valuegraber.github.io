@@ -26,10 +26,11 @@ kd[kd.length - 1][1] = '' + (p * 1.01);
     });
     const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
     await pg.goto('http://t/index.html'); await pg.waitForTimeout(1200);
-    await pg.evaluate(() => window.VGNav.open('invest', 'boi')); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => window.VGNav.open('invest', 'xoi')); await pg.waitForTimeout(1500); 
+    const pgk = process.env.PAGE || 'boi'; await pg.evaluate((k) => window.VGNav.open('invest', k), pgk); await pg.waitForTimeout(1500);
     for (const hh of await pg.$$('.acc-h:not([hidden])[aria-expanded="false"]')) { await hh.evaluate((e) => e.click()); await pg.waitForTimeout(150); }
     await pg.waitForTimeout(500);
-    await pg.screenshot({ path: `/tmp/boi-${name}.png`, fullPage: true });
+    await pg.screenshot({ path: `/tmp/${process.env.PAGE || 'boi'}-${name}.png`, fullPage: true });
     console.log(name, errs.length ? errs : 'no errors', JSON.stringify(await pg.evaluate(() => { const d = window.VGBoi.data; return d && { st: d.st.n, dp: d.dp.toFixed(2), doi: d.doi.toFixed(2), flush: d.flush, bias: d.sdMap.bias, at: d.sdMap.at.toFixed(2) }; })));
     await ctx.close();
   }
