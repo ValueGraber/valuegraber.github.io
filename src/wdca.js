@@ -79,7 +79,7 @@
   const card = (r) => {
     const c = el('div', 'wd-card'); const top = el('div', 'wd-top');
     const sym = el('span', 'sym', r.s); if (r.s !== 'SPY') sym.addEventListener('click', () => document.dispatchEvent(new CustomEvent('vg:open', { detail: r.s })));
-    const x = el('button', 'btn-line wd-x', 'เอาออก'); x.type = 'button'; x.addEventListener('click', () => { set.syms = symList().filter((s) => s !== r.s); keep(); draw(); });
+    const x = el('button', 'btn-line wd-x', 'เอาออก'); x.type = 'button'; x.addEventListener('click', () => { set.syms = symList().filter((s) => s !== r.s); keep(); draw(); document.dispatchEvent(new Event('vg:data')); });
     top.append(sym, r.s === 'SPY' ? el('small', 'sub', 'S&P 500 ทั้งตลาด (VOO/IVV ขึ้นลงเท่ากันเป็น %)') : el('small', 'sub', ''), x); c.append(top);
     if (r.miss) { c.append(el('div', 'pf-hint', 'ยังไม่มีราคาย้อนหลังพอ (ต้องมีอย่างน้อย 52 สัปดาห์)')); return c; }
     const tags = el('div', 'dca-st');
@@ -105,11 +105,19 @@
     rows.forEach((r) => box.append(card(r)));
     box.append(el('h3', 'gt-h3', 'ตารางตัวคูณ (ช่องที่ไฮไลต์ = สัปดาห์นี้)'), matrix(rows));
   };
-  const visible = () => { const s = $('wd'); return s && !s.classList.contains('sub-off') && $('view-port') && !$('view-port').hidden && document.body.dataset.tab === 'invest'; };
+  const visible = () => { const s = $('wd'); return s && !s.classList.contains('sub-off') && $('view-scan') && !$('view-scan').hidden && document.body.dataset.tab === 'invest'; };
+  /* small tag for the picks list: this week's timing × VI multiplier (null until history.json is loaded) */
+  const chip = (sym) => {
+    if (!H) return null;
+    const a = series(sym); if (!a) return null; const t = timing(a, a.length - 1), vi = viOf(sym), m = MULT[vi.g][t.g];
+    const c = el('span', 'tag ' + TCLS[t.g], `จังหวะ${TG[t.g]} ×${m}` + (symList().includes(sym) && set.syms.length ? ' · ใน DCA' : ''));
+    c.title = 'จังหวะราคาสัปดาห์นี้ × ความน่าซื้อ VI = ตัวคูณ DCA รายสัปดาห์'; return c;
+  };
+  const addSym = (s) => { const l = symList(); if (!l.includes(s)) { set.syms = [...l, s]; keep(); } draw(); if (window.VGNav) window.VGNav.open('invest', 'find'); setTimeout(() => { const x = $('wd'); if (x) x.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300); };
   const load = async () => {
     if (H || busy) return; busy = true;
     try { const r = await fetch('history.json?v=' + ((window.VG && window.VG.updated) || Date.now())); if (!r.ok) throw new Error(r.status); H = await r.json(); } catch (e) { err = 'โหลดราคาย้อนหลังไม่สำเร็จ ลองเปิดใหม่อีกครั้ง'; }
-    busy = false; draw();
+    busy = false; draw(); if (H) document.dispatchEvent(new Event('vg:data'));
   };
   const fill = () => {
     const a = $('wd-amt'); if (a && document.activeElement !== a) a.value = set.amt;
@@ -121,7 +129,7 @@
     document.querySelectorAll('#wd-cur button').forEach((b) => b.addEventListener('click', () => { set.cur = b.dataset.v; keep(); fill(); draw(); }));
     const add = () => { const i = $('wd-sym'); const s = i.value.trim().toUpperCase().replace(/^(VOO|IVV|SPLG)$/, 'SPY'); if (!s) return;
       if (s !== 'SPY' && !(H && H.closes[s])) { $('wd-msg').textContent = `ไม่พบ ${s} ในรายการหุ้น S&P 500 ของระบบ`; return; }
-      const l = symList(); if (!l.includes(s)) set.syms = [...l, s]; else set.syms = l; i.value = ''; $('wd-msg').textContent = ''; keep(); draw(); };
+      const l = symList(); if (!l.includes(s)) set.syms = [...l, s]; else set.syms = l; i.value = ''; $('wd-msg').textContent = ''; keep(); draw(); document.dispatchEvent(new Event('vg:data')); };
     $('wd-add').addEventListener('click', add); $('wd-sym').addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
     document.addEventListener('vg:locin', () => { set = rd(); fill(); if (H) draw(); });
     document.addEventListener('vg:ready', () => { if (H) draw(); });
@@ -129,5 +137,5 @@
     setInterval(() => { if (visible() && !H) load(); }, 1500);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
-  window.VGWdca = { _compute: () => (H ? compute() : null), _timing: timing };
+  window.VGWdca = { chip, add: (s) => { if (H && (H.closes[s] || s === 'SPY')) addSym(s); }, has: (s) => !!H && set.syms.length > 0 && symList().includes(s), _compute: () => (H ? compute() : null), _timing: timing };
 })();

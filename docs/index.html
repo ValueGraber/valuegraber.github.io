@@ -1441,6 +1441,18 @@ details.how .sec-note { margin: 6px 0 0; }
     <button class="more" id="pick-more" hidden>ดูเพิ่ม</button>
   </section>
 
+  <section class="panel" id="wd" data-sub="wd" style="margin-top:16px">
+    <div class="ph"><div><h3>DCA รายสัปดาห์ตามจังหวะ</h3><p>งบเท่าเดิมทุกสัปดาห์ แล้วปรับมากน้อยด้วย 2 ชั้น: <b>จังหวะราคาสัปดาห์นี้</b> (ห่างเส้น 10 สัปดาห์ ลงจากจุดสูงสุด 1 ปี RSI รายสัปดาห์) × <b>ความน่าซื้อแบบ VI</b> (คะแนน VI ของหุ้น หรือความคุ้มของตลาดสำหรับ SPY)</p></div></div>
+    <div class="controls wd-set">
+      <label class="mini">งบต่อสัปดาห์ <input class="inp" id="wd-amt" type="number" min="0" step="any" inputmode="decimal"></label>
+      <span class="seg" id="wd-cur"><button type="button" data-v="THB" aria-pressed="true">บาท</button><button type="button" data-v="USD" aria-pressed="false">ดอลลาร์</button></span>
+      <label class="mini">เพิ่มหุ้น <input class="inp" id="wd-sym" type="text" autocapitalize="characters" placeholder="เช่น SPY, MSFT" style="width:9em"></label>
+      <button class="btn-line" id="wd-add" type="button">เพิ่ม</button><span class="pf-hint" id="wd-msg"></span>
+    </div>
+    <div id="wd-out"></div>
+    <details class="how"><summary>วิธีใช้และเรื่องเวลาซื้อ 23/5</summary><p>เปิดหน้านี้ทุกวันจันทร์ ซื้อตามยอดในการ์ด ถ้าจังหวะ "ถูก" ซื้อได้เลย ถ้า "ปกติ" หรือ "แพง" ตั้ง limit ตามราคาที่บอก ถ้าถึงวันศุกร์ยังไม่ได้ ซื้อราคาตลาด จะได้ไม่พลาดสัปดาห์ไหน สัปดาห์ที่ซื้อน้อยกว่างบ เก็บส่วนต่างไว้ใช้ในสัปดาห์ที่ได้ตัวคูณเกิน 1</p><p>ตลาดสหรัฐฯ เปิดซื้อขายได้ 23 ชั่วโมง 5 วันแล้ว แต่ช่วงกลางคืนของสหรัฐฯ คนซื้อขายน้อย ส่วนต่างราคากว้าง ถ้าซื้อช่วงนั้นใช้ limit เท่านั้น ช่วงที่ดีที่สุดคือเวลาตลาดปกติ ราว 21:30–04:00 น. เวลาไทยในหน้าหนาว (20:30–03:00 น. ในหน้าร้อน)</p><p>ผลย้อนหลังคิดจากราคาปิดรายสัปดาห์ราว 1 ปี โดยถือว่าระดับ VI เท่ากับวันนี้ตลอด จึงเป็นแค่ตัวช่วยดู</p></details>
+    <div class="alert">ตัวช่วยตัดสินใจ ไม่ใช่คำแนะนำการลงทุน ราคาเป็นราคาปิดล่าสุดของระบบ</div>
+  </section>
   <section id="track" data-sub="track">
     <p class="sec-note">ระบบจดหุ้นที่ขึ้นป้าย "น่าซื้อสะสม" ทุกวันพร้อมราคา แล้ววัดว่าถ้าซื้อเท่ากันทุกตัววันนั้น ตอนนี้ได้ผลเทียบกับซื้อ S&amp;P 500 (SPY) วันเดียวกันเท่าไหร่ นี่คือวิธีเดียวที่รู้ว่าตัวกรองนี้ใช้ได้จริง</p>
     <div id="track-out"><div class="loading">กำลังโหลด…</div></div>
@@ -1938,18 +1950,6 @@ details.how .sec-note { margin: 6px 0 0; }
 
   
 
-  <section class="panel" id="wd" data-sub="wd">
-    <div class="ph"><div><h3>DCA รายสัปดาห์ตามจังหวะ</h3><p>งบเท่าเดิมทุกสัปดาห์ แล้วปรับมากน้อยด้วย 2 ชั้น: <b>จังหวะราคาสัปดาห์นี้</b> (ห่างเส้น 10 สัปดาห์ ลงจากจุดสูงสุด 1 ปี RSI รายสัปดาห์) × <b>ความน่าซื้อแบบ VI</b> (คะแนน VI ของหุ้น หรือความคุ้มของตลาดสำหรับ SPY)</p></div></div>
-    <div class="controls wd-set">
-      <label class="mini">งบต่อสัปดาห์ <input class="inp" id="wd-amt" type="number" min="0" step="any" inputmode="decimal"></label>
-      <span class="seg" id="wd-cur"><button type="button" data-v="THB" aria-pressed="true">บาท</button><button type="button" data-v="USD" aria-pressed="false">ดอลลาร์</button></span>
-      <label class="mini">เพิ่มหุ้น <input class="inp" id="wd-sym" type="text" autocapitalize="characters" placeholder="เช่น SPY, MSFT" style="width:9em"></label>
-      <button class="btn-line" id="wd-add" type="button">เพิ่ม</button><span class="pf-hint" id="wd-msg"></span>
-    </div>
-    <div id="wd-out"></div>
-    <details class="how"><summary>วิธีใช้และเรื่องเวลาซื้อ 23/5</summary><p>เปิดหน้านี้ทุกวันจันทร์ ซื้อตามยอดในการ์ด ถ้าจังหวะ "ถูก" ซื้อได้เลย ถ้า "ปกติ" หรือ "แพง" ตั้ง limit ตามราคาที่บอก ถ้าถึงวันศุกร์ยังไม่ได้ ซื้อราคาตลาด จะได้ไม่พลาดสัปดาห์ไหน สัปดาห์ที่ซื้อน้อยกว่างบ เก็บส่วนต่างไว้ใช้ในสัปดาห์ที่ได้ตัวคูณเกิน 1</p><p>ตลาดสหรัฐฯ เปิดซื้อขายได้ 23 ชั่วโมง 5 วันแล้ว แต่ช่วงกลางคืนของสหรัฐฯ คนซื้อขายน้อย ส่วนต่างราคากว้าง ถ้าซื้อช่วงนั้นใช้ limit เท่านั้น ช่วงที่ดีที่สุดคือเวลาตลาดปกติ ราว 21:30–04:00 น. เวลาไทยในหน้าหนาว (20:30–03:00 น. ในหน้าร้อน)</p><p>ผลย้อนหลังคิดจากราคาปิดรายสัปดาห์ราว 1 ปี โดยถือว่าระดับ VI เท่ากับวันนี้ตลอด จึงเป็นแค่ตัวช่วยดู</p></details>
-    <div class="alert">ตัวช่วยตัดสินใจ ไม่ใช่คำแนะนำการลงทุน ราคาเป็นราคาปิดล่าสุดของระบบ</div>
-  </section>
   <section class="panel" id="pf-dca" data-sub="hold">
     <div class="ph"><div><h3>แผน DCA งวดนี้</h3><p id="dca-range">ตั้งเงิน DCA ต่องวดในตารางด้านล่าง</p></div></div>
     <div id="dca-list" class="dca-list"></div>
@@ -2555,6 +2555,7 @@ dash.calc('sectors', {
     if (r.earnDays != null && r.earnDays <= 7) who.append(el('span', 'tag watch', `งบออกใน ${r.earnDays} วัน`));
     if (r.flags && r.flags.length) { const f = el('span', 'tag trap', 'ข้อมูลน่าสงสัย'); f.title = r.flags.join(' · '); who.append(f); }
     const bo = window.VGPort && window.VGPort.bought ? window.VGPort.bought() : null; const bt = bo && bo.map[r.symbol];
+    const wc = window.VGWdca && window.VGWdca.chip(r.symbol); if (wc) who.append(wc);
     if (bt) who.append(el('span', 'tag bought', `✓ ซื้อแล้ว${bo.label} ${new Date(bt.date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}`));
     const mv = r.mos3 ?? r.mos; const m = el('div', 'mos ' + (mv == null ? '' : mv >= 0 ? 'pos' : 'neg'), pc(mv));
     m.append(el('small', null, mv == null ? '' : mv >= 0 ? 'ต่ำกว่ามูลค่า' : 'แพงกว่ามูลค่า'));
@@ -2747,6 +2748,7 @@ dash.calc('sectors', {
     const addb = el('button', 'btn add', 'บันทึกว่าซื้อตัวนี้ในพอร์ต'); addb.type = 'button';
     addb.addEventListener('click', () => { closeSheet(); document.dispatchEvent(new CustomEvent('vg:add', { detail: r.symbol })); });
     links.append(addb);
+    if (window.VGWdca) { const dc = el('button', 'btn ghost', window.VGWdca.has(r.symbol) ? 'อยู่ใน DCA รายสัปดาห์แล้ว · ไปดู' : 'เพิ่มใน DCA รายสัปดาห์'); dc.type = 'button'; dc.addEventListener('click', () => { closeSheet(); window.VGWdca.add(r.symbol); }); links.append(dc); }
     const wb = el('button', 'btn watch'); wb.type = 'button';
     const wl = () => { wb.textContent = watch.has(r.symbol) ? '★ ติดตามอยู่ (กดเพื่อเลิก)' : '☆ ติดตามหุ้นตัวนี้'; };
     wl(); wb.addEventListener('click', () => { toggleWatch(r.symbol); wl(); drawPicks(); drawAll(); });
@@ -4340,7 +4342,7 @@ dash.calc('sectors', {
       ['plan', 'แผนการเงิน', 'money', [['goals', 'เป้าหมายออม', 'เก็บเงินเพื่อเป้าหมายต่างๆ', true], ['emerg', 'เงินฉุกเฉิน', 'มีเงินพอใช้กี่เดือนถ้าไม่มีรายได้', false],
         ['debt', 'หนี้สิน', 'ยอดหนี้ และวิธีปิดหนี้ที่เสียดอกเบี้ยน้อย', false], ['retire', 'เกษียณ', 'ต้องมีเงินเท่าไหร่ถึงจะหยุดทำงานได้', false]]]],
     invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
-      ['find', 'หาหุ้น', 'scan', [['picks'], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', true], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
+      ['find', 'หาหุ้น', 'scan', [['picks'], ['wd'], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', true], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
       ['sxp', 'หุ้นเทรด', 'scan', [['sx']]],
       ['gold', 'ทองถือยาว', 'scan', [['swing'], ['tport'], ['swlog', 'ซื้อตามจังหวะช่วยได้แค่ไหน', 'เทียบกับซื้อเท่ากันทุกวันย้อนหลังราว 6 ปี', false]]],
       ['gt', 'เทรดทอง', 'scan', [['gtc'], ['gtj', 'ไม้ของฉัน', 'ไม้ที่เปิดอยู่ ไม้ที่ปิดแล้ว และจดแบบละเอียด', true], ['gtd', 'ปฏิทินกำไรขาดทุน', 'กำไรขาดทุนรายวัน และอัตราชนะของไม้ที่จด', true], ['gttm', 'ไทม์แมชชีน', 'เล่นอนาคตของไม้นี้ 10,000 รอบ ก่อนเข้าจริง', false], ['gtr', 'ขนาดไม้และเงินที่ยอมเสีย', 'เงินที่ยอมเสียต่อไม้ ใช้คำนวณ lot ตอนจดไม้และในหน้าถ้าเข้าทุกไม้', false]]],
@@ -4348,7 +4350,7 @@ dash.calc('sectors', {
       ['opt', 'ออปชั่น', 'scan', [['opt'], ['optplan', 'วางแผนเทรด', 'เลือกสัญญา จุดทำกำไร จุดตัดขาดทุน และขนาดไม้', true], ['optpaper', 'เทรดจำลอง', 'ฝึกด้วยเงินปลอม ราคาจริง ระบบปิดให้ตามแผน', true], ['optlearn', 'หลักจุดเข้า-ออก', 'สรุปกฎที่ระบบใช้ตัดสิน', false]]],
       ['boi', 'BTC OI', 'scan', [['boi'], ['boisd', 'กรอบ SD รายวัน', 'SD0 ±1 ±2 ของวันนี้ และแผนเข้า เพิ่มไม้ ปิด', true], ['boilearn', 'วิธีอ่านและผลทดสอบ', 'แต่ละแบบของราคากับ OI หมายถึงอะไร ทดสอบแล้วได้เท่าไร', false]]],
       ['xoi', 'ทอง OI', 'scan', [['boi'], ['boisd', 'กรอบ SD รายวัน', 'SD0 ±1 ±2 ของวันนี้ และแผนเข้า เพิ่มไม้ ปิด', true], ['boilearn', 'วิธีอ่านและผลทดสอบ', 'แต่ละแบบของราคากับ OI หมายถึงอะไร ทดสอบแล้วได้เท่าไร', false]]],
-      ['plan', 'แผน DCA', 'port', [['wd'], ['hold'], ['cal', 'ปฏิทินหุ้นของฉัน', 'วันประกาศงบและวันขึ้นเครื่องหมาย XD', false], ['grow', 'การเติบโตและเป้าหมาย', 'พอร์ตโตแค่ไหน เทียบกับซื้อ S&P 500', false]]],
+      ['plan', 'แผน DCA', 'port', [['hold'], ['cal', 'ปฏิทินหุ้นของฉัน', 'วันประกาศงบและวันขึ้นเครื่องหมาย XD', false], ['grow', 'การเติบโตและเป้าหมาย', 'พอร์ตโตแค่ไหน เทียบกับซื้อ S&P 500', false]]],
       ['log', 'บันทึก', 'port', [['add']]]],
     biz: [['main', 'สรุปและจด', 'biz', [['sum'], ['add']]], ['docs', 'เอกสารและสต็อก', 'biz', [['inv'], ['prod']]], ['tax', 'ภาษี', 'biz', [['tax']]]],
   };
@@ -5569,7 +5571,7 @@ dash.calc('sectors', {
 /* auto-update: GitHub Pages lets phones cache the page ~10 min. build.py writes docs/version.json and BUILD below;
    when they differ, reload once through a fresh URL so the new page shows without a manual refresh. */
 (() => {
-  const BUILD = '3ff225a426'; window.VG_BUILD = BUILD;
+  const BUILD = '8397668b05'; window.VG_BUILD = BUILD;
   try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* ignore */ }
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !j.v) return; window.VG_LATEST = j.v; window.VG_LATEST_AT = Date.now(); document.dispatchEvent(new Event('vg:ver'));
@@ -6763,7 +6765,7 @@ const SPC = (() => {
   const card = (r) => {
     const c = el('div', 'wd-card'); const top = el('div', 'wd-top');
     const sym = el('span', 'sym', r.s); if (r.s !== 'SPY') sym.addEventListener('click', () => document.dispatchEvent(new CustomEvent('vg:open', { detail: r.s })));
-    const x = el('button', 'btn-line wd-x', 'เอาออก'); x.type = 'button'; x.addEventListener('click', () => { set.syms = symList().filter((s) => s !== r.s); keep(); draw(); });
+    const x = el('button', 'btn-line wd-x', 'เอาออก'); x.type = 'button'; x.addEventListener('click', () => { set.syms = symList().filter((s) => s !== r.s); keep(); draw(); document.dispatchEvent(new Event('vg:data')); });
     top.append(sym, r.s === 'SPY' ? el('small', 'sub', 'S&P 500 ทั้งตลาด (VOO/IVV ขึ้นลงเท่ากันเป็น %)') : el('small', 'sub', ''), x); c.append(top);
     if (r.miss) { c.append(el('div', 'pf-hint', 'ยังไม่มีราคาย้อนหลังพอ (ต้องมีอย่างน้อย 52 สัปดาห์)')); return c; }
     const tags = el('div', 'dca-st');
@@ -6789,11 +6791,19 @@ const SPC = (() => {
     rows.forEach((r) => box.append(card(r)));
     box.append(el('h3', 'gt-h3', 'ตารางตัวคูณ (ช่องที่ไฮไลต์ = สัปดาห์นี้)'), matrix(rows));
   };
-  const visible = () => { const s = $('wd'); return s && !s.classList.contains('sub-off') && $('view-port') && !$('view-port').hidden && document.body.dataset.tab === 'invest'; };
+  const visible = () => { const s = $('wd'); return s && !s.classList.contains('sub-off') && $('view-scan') && !$('view-scan').hidden && document.body.dataset.tab === 'invest'; };
+  /* small tag for the picks list: this week's timing × VI multiplier (null until history.json is loaded) */
+  const chip = (sym) => {
+    if (!H) return null;
+    const a = series(sym); if (!a) return null; const t = timing(a, a.length - 1), vi = viOf(sym), m = MULT[vi.g][t.g];
+    const c = el('span', 'tag ' + TCLS[t.g], `จังหวะ${TG[t.g]} ×${m}` + (symList().includes(sym) && set.syms.length ? ' · ใน DCA' : ''));
+    c.title = 'จังหวะราคาสัปดาห์นี้ × ความน่าซื้อ VI = ตัวคูณ DCA รายสัปดาห์'; return c;
+  };
+  const addSym = (s) => { const l = symList(); if (!l.includes(s)) { set.syms = [...l, s]; keep(); } draw(); if (window.VGNav) window.VGNav.open('invest', 'find'); setTimeout(() => { const x = $('wd'); if (x) x.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300); };
   const load = async () => {
     if (H || busy) return; busy = true;
     try { const r = await fetch('history.json?v=' + ((window.VG && window.VG.updated) || Date.now())); if (!r.ok) throw new Error(r.status); H = await r.json(); } catch (e) { err = 'โหลดราคาย้อนหลังไม่สำเร็จ ลองเปิดใหม่อีกครั้ง'; }
-    busy = false; draw();
+    busy = false; draw(); if (H) document.dispatchEvent(new Event('vg:data'));
   };
   const fill = () => {
     const a = $('wd-amt'); if (a && document.activeElement !== a) a.value = set.amt;
@@ -6805,7 +6815,7 @@ const SPC = (() => {
     document.querySelectorAll('#wd-cur button').forEach((b) => b.addEventListener('click', () => { set.cur = b.dataset.v; keep(); fill(); draw(); }));
     const add = () => { const i = $('wd-sym'); const s = i.value.trim().toUpperCase().replace(/^(VOO|IVV|SPLG)$/, 'SPY'); if (!s) return;
       if (s !== 'SPY' && !(H && H.closes[s])) { $('wd-msg').textContent = `ไม่พบ ${s} ในรายการหุ้น S&P 500 ของระบบ`; return; }
-      const l = symList(); if (!l.includes(s)) set.syms = [...l, s]; else set.syms = l; i.value = ''; $('wd-msg').textContent = ''; keep(); draw(); };
+      const l = symList(); if (!l.includes(s)) set.syms = [...l, s]; else set.syms = l; i.value = ''; $('wd-msg').textContent = ''; keep(); draw(); document.dispatchEvent(new Event('vg:data')); };
     $('wd-add').addEventListener('click', add); $('wd-sym').addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
     document.addEventListener('vg:locin', () => { set = rd(); fill(); if (H) draw(); });
     document.addEventListener('vg:ready', () => { if (H) draw(); });
@@ -6813,7 +6823,7 @@ const SPC = (() => {
     setInterval(() => { if (visible() && !H) load(); }, 1500);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
-  window.VGWdca = { _compute: () => (H ? compute() : null), _timing: timing };
+  window.VGWdca = { chip, add: (s) => { if (H && (H.closes[s] || s === 'SPY')) addSym(s); }, has: (s) => !!H && set.syms.length > 0 && symList().includes(s), _compute: () => (H ? compute() : null), _timing: timing };
 })();
 
 /* invest → เทรดทอง: short-term XAUUSD trading helper (Mon trades on MT5 / a broker).
