@@ -1336,6 +1336,15 @@ details.how .sec-note { margin: 6px 0 0; }
 .boi-bias { font-size: 17px; font-weight: 600; margin: 12px 0 2px; }
 .boi-bias.pos { color: var(--jade); } .boi-bias.neg { color: var(--brick); }
 .boi-learn td, .boi-learn th { white-space: normal; }
+.boi-pchead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.boi-pchead h3 { margin: 0; }
+.boi-crowd { margin: 12px 0 8px; font-size: 16px; }
+.boi-crowd b { font-weight: 600; }
+.boi-arrow { font-size: 20px; margin-right: 8px; } .boi-arrow.pos { color: var(--jade); } .boi-arrow.neg { color: var(--brick); }
+#boi-pc { min-height: 380px; }
+.boi-pcw { position: relative; height: 380px; }
+.boi-ov { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+@media (max-width: 600px) { .boi-pcw { height: 320px; } #boi-pc { min-height: 320px; } }
 </style>
 </head>
 <body>
@@ -1541,6 +1550,13 @@ details.how .sec-note { margin: 6px 0 0; }
     <p class="sec-note">OI (open interest) คือจำนวนสัญญา futures ที่ยังเปิดค้างอยู่ ดูคู่กับราคาจะรู้ว่าเงินใหม่ไหลเข้าฝั่งไหน หรือแค่คนปิดหนี ข้อมูลจาก Binance futures อัปเดตทุก 1 นาทีขณะเปิดหน้านี้</p>
     <div class="strip" id="boi-strip"></div>
     <div class="panel" id="boi-state"></div>
+    <div class="panel" style="margin-top:16px">
+      <div class="boi-pchead"><h3>กราฟ 1 ชม. และจุดรอเข้า</h3>
+        <div class="seg" id="boi-mode" role="group" aria-label="แผนที่แสดง"><button type="button" data-m="bo" aria-pressed="true">หลุดกรอบ 2SD</button><button type="button" data-m="sd" aria-pressed="false">SD รายวัน</button></div></div>
+      <div class="boi-crowd" id="boi-crowd"></div>
+      <div id="boi-pc"></div>
+      <p class="pf-hint">กล่องเขียว = จุดเข้าถึง TP · กล่องแดง = จุดเข้าถึง SL · สีจาง = ยังรอ OI ยืนยัน · แท่งล่าสุดอัปเดตสด</p>
+    </div>
     <div class="panel" style="margin-top:16px"><h3>OI เทียบราคา 72 ชั่วโมง</h3><div id="boi-chart" class="chart"></div>
       <div class="boi-leg"><span><i style="background:var(--accent)"></i>OI</span><span><i style="background:var(--ink-3)"></i>ราคา</span></div></div>
     <p class="pf-hint" style="margin:12px 4px">ราคาจาก Binance อาจต่างจาก Exness เล็กน้อย ทุกอย่างเป็นการประมาณ ไม่ใช่คำแนะนำการลงทุน</p>
@@ -5535,7 +5551,7 @@ dash.calc('sectors', {
 /* auto-update: GitHub Pages lets phones cache the page ~10 min. build.py writes docs/version.json and BUILD below;
    when they differ, reload once through a fresh URL so the new page shows without a manual refresh. */
 (() => {
-  const BUILD = 'a7f1a79aab'; window.VG_BUILD = BUILD;
+  const BUILD = '533d288602'; window.VG_BUILD = BUILD;
   try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* ignore */ }
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !j.v) return; window.VG_LATEST = j.v; window.VG_LATEST_AT = Date.now(); document.dispatchEvent(new Event('vg:ver'));
@@ -7846,14 +7862,16 @@ const SPC = (() => {
   const F = 'https://fapi.binance.com';
   /* one module, two pages: `boi` (cat BTC) and `xoi` (cat ทอง) share the sections boi/boisd/boilearn */
   const CFG = {
-    boi: { s: 'BTCUSDT', name: 'BTC', d: 0, unit: 'BTC', fP: 3, fO: 3, fSL: 4,
+    boi: { s: 'BTCUSDT', name: 'BTC', d: 0, unit: 'BTC', fP: 3, fO: 3, fSL: 4, pd: 1,
+      crowd: { lo: 0.85, loT: 'ทดสอบแล้ว 24 ชม. ถัดไปราคาเฉลี่ย +0.32%', hi: 2.1, hiMax: 99, hiT: 'ทดสอบแล้ว 24 ชม. ถัดไปราคาเฉลี่ย −0.50%' },
       period: 'BTC แท่ง 1 ชม. ปี 2023 ถึง ธ.ค. 2026', base: '+0.11%',
       reg: [['+0.25%', 'pos'], ['−0.24%', 'neg'], ['+0.25% (ขึ้น 56%)', 'pos'], ['+0.19%', '']],
       sys: [['หลุดกรอบ 2SD + OI ยืนยัน', 'ชนะ 42% เฉลี่ย +1.6%/เดือน ที่เสี่ยง 1% ต่อไม้ DD −21% (2023 +28%, 2024 +44%, 2025 +20%, 2026 −3%)'],
         ['OI ร่วง → Buy', 'ชนะ 58% PF 1.77 เกิดไม่บ่อย (98 ครั้งใน 4 ปี)'],
         ['กรอบ SD รายวัน เพิ่มไม้ที่ +1 ทิศตาม OI', 'เฉลี่ย +0.9%/เดือน DD −15% ปี 2025–2026 ไม่บวก'],
         ['กริดสวนเทรนด์ และขายที่ +1 รอกลับ SD0', 'ขาดทุนทุกแบบที่ลอง']] },
-    xoi: { s: 'XAUUSDT', name: 'ทอง', d: 2, unit: 'oz', fP: 1.5, fO: 3, fSL: 1.5,
+    xoi: { s: 'XAUUSDT', name: 'ทอง', d: 2, unit: 'oz', fP: 1.5, fO: 3, fSL: 1.5, pd: 2,
+      crowd: { lo: 1.6, loT: 'ทดสอบแล้ว 24 ชม. ถัดไปราคาเฉลี่ย +0.29% (ขึ้น 63%)', hi: 2.2, hiMax: 2.8, hiT: 'ทดสอบแล้ว 24 ชม. ถัดไปราคาเฉลี่ย −0.28% (ขึ้นแค่ 39%)' },
       period: 'ทอง XAUUSDT แท่ง 1 ชม. ธ.ค. 2025 ถึง ธ.ค. 2026 (Binance เพิ่งเปิดสัญญานี้ มีข้อมูลแค่ปีเดียว)', base: '−0.02%',
       reg: [['+0.17% (ขึ้น 60%)', 'pos'], ['−0.08%', 'neg'], ['+0.05% (ขึ้น 55%)', 'pos'], ['+0.01%', '']],
       sys: [['หลุดกรอบ 2SD + OI ยืนยัน', 'ชนะ 40% PF 1.23 ทั้งปี +30% ที่เสี่ยง 1% ต่อไม้ DD −12% (ไม่กรอง OI ได้ใกล้กันแต่ DD −25%)'],
@@ -7880,10 +7898,12 @@ const SPC = (() => {
         get(`/fapi/v1/klines?symbol=${S}&interval=1d&limit=25`),
         get(`/futures/data/openInterestHist?symbol=${S}&period=1h&limit=200`),
         get(`/fapi/v1/openInterest?symbol=${S}`)]);
+      const ls = await get(`/futures/data/globalLongShortAccountRatio?symbol=${S}&period=5m&limit=1`).catch(() => null);
       const bars = k1.map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] }));
       const days = kd.map((x) => ({ t: +x[0], o: +x[1], c: +x[4] }));
       const oi = oh.map((x) => ({ t: +x.timestamp, v: +x.sumOpenInterest })).sort((a, b) => a.t - b.t);
-      CACHE[k] = calc(bars, days, oi, { t: +on.time || Date.now(), v: +on.openInterest }, CFG[k]); if (k === key()) D = CACHE[k];
+      CACHE[k] = calc(bars, days, oi, { t: +on.time || Date.now(), v: +on.openInterest }, CFG[k]);
+      if (ls && ls[0]) CACHE[k].crowd = { r: +ls[0].longShortRatio, l: +ls[0].longAccount * 100, t: +ls[0].timestamp }; if (k === key()) D = CACHE[k];
       err = '';
     } catch (e) { err = 'โหลดข้อมูลจาก Binance ไม่ได้ (' + (e.message || e) + ')'; }
     busy = false; if (k === key()) draw();
@@ -7929,7 +7949,7 @@ const SPC = (() => {
     const bdp = (days[L - 1].c / days[L - 1].o - 1) * 100;
     const bias = bdoi != null && bdoi > TH ? (bdp > 0 ? 1 : -1) : 0;
     const sdMap = { t: today.t, o: today.o, sd: sd1, sig: sig * 100, at: (pNow - today.o) / sd1, bias, bdoi, bdp };
-    return { at: Date.now(), pNow, dp, doi, oiNow: now.v, st, bo, flush, sdMap, bars: bars.slice(-72), oi: oi.filter((p) => p.t >= bars[n - 72].t) };
+    return { at: Date.now(), pNow, dp, doi, oiNow: now.v, st, bo, flush, sdMap, k: bars, bars: bars.slice(-72), oi: oi.filter((p) => p.t >= bars[n - 72].t) };
   }
 
   /* ---------- drawing ---------- */
@@ -8012,6 +8032,140 @@ const SPC = (() => {
       el('p', 'pf-hint', `ตอนนี้ราคาอยู่ ${s.at >= 0 ? '+' : ''}${s.at.toFixed(2)}SD · เมื่อวาน ราคา ${pct(s.bdp, 1)} OI ${pct(s.bdoi, 1)} · ปิดทุกไม้ตอนจบวัน (07:00 ไทย)`));
   }
 
+  /* ---------- price chart: lightweight-charts 4.2.3 (same build as เทรดทอง), pending setups drawn as TradingView-style
+     long/short boxes on a canvas over the chart (green = entry→TP, red = entry→SL), crowd arrow = Binance global long/short
+     account ratio (5 m). Live last candle over the futures kline websocket while the page is shown. Times shifted +7 h so the axis reads Thai time. */
+  const LWURL = 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js';
+  const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const tt = (ms) => Math.floor(ms / 1000) + 7 * 3600;
+  let lw = 'none', LWC = null, mode = 'bo', ws = null, wsKey = '';
+  function loadLW() {
+    if (window.LightweightCharts) { lw = 'ok'; return; }
+    if (lw !== 'none') return; lw = 'load';
+    const sc = document.createElement('script'); sc.src = LWURL;
+    sc.onload = () => { lw = window.LightweightCharts ? 'ok' : 'fail'; pchart(); };
+    sc.onerror = () => { lw = 'fail'; pchart(); };
+    document.head.append(sc);
+  }
+  const fmtP = (v) => '$' + num(v, C.d);
+
+  function plans() {
+    const P = [], lines = []; if (!D) return { P, lines };
+    const b = D.bo, s = D.sdMap, last = D.k[D.k.length - 1];
+    if (mode === 'bo') {
+      const ok = b.doi != null && b.doi > TH;
+      if (b.dir) P.push({ n: (b.dir > 0 ? 'Buy' : 'Sell') + ' ตามสัญญาณ', d: b.dir, e: b.e, tp: b.tp, sl: b.sl, t0: tt(b.at - 3600e3), on: true });
+      else {
+        P.push({ n: 'Buy Stop', d: 1, e: b.up, tp: b.up + 3 * b.sd, sl: b.up - 1.5 * b.sd, t0: tt(last.t), on: ok });
+        P.push({ n: 'Sell Stop', d: -1, e: b.dn, tp: b.dn - 3 * b.sd, sl: b.dn + 1.5 * b.sd, t0: tt(last.t), on: ok });
+      }
+      lines.push([b.mid, 'เส้นกลาง']);
+    } else {
+      for (const k of [2, 1, 0, -1, -2]) lines.push([s.o + k * s.sd, (k > 0 ? '+' : '') + k + 'SD']);
+      const d = s.bias;
+      if (d) P.push({ n: (d > 0 ? 'Buy' : 'Sell') + ' ที่ SD0', d, e: s.o, tp: s.o + 2 * d * s.sd, sl: s.o - d * s.sd, add: s.o + d * s.sd, t0: tt(s.t), on: true });
+    }
+    return { P, lines };
+  }
+
+  function crowdBox() {
+    const b = $('boi-crowd'); if (!b) return; b.replaceChildren();
+    const c = D && D.crowd; if (!c) { b.append(el('span', 'pf-hint', 'ยังไม่มีข้อมูลสัดส่วน Long/Short')); return; }
+    const up = c.r >= 1, cf = C.crowd;
+    b.append(el('span', 'boi-arrow ' + (up ? 'pos' : 'neg'), up ? '▲' : '▼'),
+      el('b', '', `คนส่วนใหญ่ถือ ${up ? 'Long' : 'Short'} ${(up ? c.l : 100 - c.l).toFixed(0)}%`));
+    let note = 'สัดส่วนอยู่ในช่วงปกติ ยังบอกทิศไม่ได้';
+    if (c.r < cf.lo) note = `คนถือ Short มากผิดปกติ ราคามักเด้งขึ้นสวนฝูงชน · ${cf.loT}`;
+    else if (c.r > cf.hi && c.r <= cf.hiMax) note = `คนถือ Long แน่นเกินไป ราคามักย่อลงสวนฝูงชน · ${cf.hiT}`;
+    b.append(el('div', 'pf-hint', `Long/Short = ${c.r.toFixed(2)} · ${note}`));
+  }
+
+  function pchart() {
+    const box = $('boi-pc'); if (!box || !D) return;
+    crowdBox();
+    if (lw !== 'ok') { loadLW(); if (lw !== 'ok') { if (!LWC) box.textContent = lw === 'fail' ? 'โหลดกราฟไม่ได้ ดูตาราง SD และสัญญาณด้านบนแทน' : 'กำลังโหลดกราฟ…'; return; } }
+    const L = window.LightweightCharts, kk = key();
+    if (!LWC || LWC.k !== kk || !box.contains(LWC.wrap)) {
+      if (LWC) { try { LWC.ch.remove(); } catch (e) { /* gone */ } LWC.ro.disconnect(); }
+      box.replaceChildren(); const wrap = el('div', 'boi-pcw'); const cv = el('canvas', 'boi-ov'); wrap.append(cv); box.append(wrap);
+      const up = cssv('--jade'), dn = cssv('--brick');
+      const ch = L.createChart(wrap, { autoSize: true,
+        layout: { background: { type: 'solid', color: cssv('--surface') || '#fff' }, textColor: cssv('--ink-3') || '#667', fontFamily: 'Chivo Mono, ui-monospace, monospace', fontSize: 11 },
+        grid: { vertLines: { color: cssv('--chart-grid') }, horzLines: { color: cssv('--chart-grid') } },
+        rightPriceScale: { borderColor: cssv('--line'), minimumWidth: 66 }, timeScale: { borderColor: cssv('--line'), timeVisible: true, secondsVisible: false, rightOffset: 16 },
+        crosshair: { mode: L.CrosshairMode.Normal }, localization: { priceFormatter: (p) => p.toFixed(C.pd) } });
+      const cs = ch.addCandlestickSeries({ upColor: up, downColor: dn, wickUpColor: up, wickDownColor: dn, borderVisible: false,
+        priceFormat: { type: 'price', precision: C.pd, minMove: 1 / 10 ** C.pd } });
+      LWC = { k: kk, ch, cs, cv, wrap, lv: [], P: [], pls: [], up, dn };
+      cs.applyOptions({ autoscaleInfoProvider: (orig) => { const r = orig(); if (!r || !LWC.lv.length) return r;
+        return { priceRange: { minValue: Math.min(r.priceRange.minValue, ...LWC.lv), maxValue: Math.max(r.priceRange.maxValue, ...LWC.lv) }, margins: r.margins }; } });
+      ch.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(overlay));
+      LWC.ro = new ResizeObserver(() => requestAnimationFrame(overlay)); LWC.ro.observe(wrap);
+      cs.setData(D.k.map((b) => ({ time: tt(b.t), open: b.o, high: b.h, low: b.l, close: b.c })));
+      const nb = wrap.clientWidth < 600 ? 36 : 72; ch.timeScale().setVisibleLogicalRange({ from: D.k.length - nb, to: D.k.length + (wrap.clientWidth < 600 ? 14 : 16) });
+    } else LWC.cs.setData(D.k.map((b) => ({ time: tt(b.t), open: b.o, high: b.h, low: b.l, close: b.c })));
+    const { P, lines } = plans();
+    LWC.P = P;
+    LWC.pls.forEach((p) => LWC.cs.removePriceLine(p)); LWC.pls = [];
+    lines.forEach(([p, t]) => LWC.pls.push(LWC.cs.createPriceLine({ price: p, color: cssv('--ink-3'), lineWidth: 1, lineStyle: L.LineStyle.Dotted, axisLabelVisible: false, title: t })));
+    LWC.lv = P.flatMap((p) => [p.tp, p.sl, p.e]);
+    const c = D.crowd, lt = tt(D.k[D.k.length - 1].t);
+    LWC.cs.setMarkers(c ? [{ time: lt, position: c.r >= 1 ? 'belowBar' : 'aboveBar', color: c.r >= 1 ? LWC.up : LWC.dn, shape: c.r >= 1 ? 'arrowUp' : 'arrowDown',
+      text: `${c.r >= 1 ? 'Long ' + c.l.toFixed(0) : 'Short ' + (100 - c.l).toFixed(0)}%`, size: 2 }] : []);
+    requestAnimationFrame(overlay);
+    live();
+  }
+
+  function overlay() {
+    if (!LWC || !LWC.wrap.isConnected) return;
+    const { ch, cs, cv, wrap } = LWC; const W = wrap.clientWidth, H = wrap.clientHeight, dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const right = W - ch.priceScale('right').width(), bottom = H - ch.timeScale().height();
+    g.save(); g.beginPath(); g.rect(0, 0, right, bottom); g.clip();
+    g.font = '600 12px system-ui, sans-serif'; g.textBaseline = 'middle';
+    for (const p of LWC.P) {
+      let x0 = ch.timeScale().timeToCoordinate(p.t0); if (x0 == null) x0 = 0; x0 = Math.max(0, Math.min(x0, right - 175));
+      const ye = cs.priceToCoordinate(p.e), yt = cs.priceToCoordinate(p.tp), ys = cs.priceToCoordinate(p.sl);
+      if (ye == null || yt == null || ys == null || x0 >= right) continue;
+      g.globalAlpha = p.on ? 0.22 : 0.09;
+      g.fillStyle = LWC.up; g.fillRect(x0, Math.min(ye, yt), right - x0, Math.abs(yt - ye));
+      g.fillStyle = LWC.dn; g.fillRect(x0, Math.min(ye, ys), right - x0, Math.abs(ys - ye));
+      g.globalAlpha = p.on ? 1 : 0.55;
+      g.strokeStyle = cssv('--ink'); g.lineWidth = 1.5; g.setLineDash(p.on ? [] : [5, 4]);
+      g.beginPath(); g.moveTo(x0, ye); g.lineTo(right, ye); g.stroke();
+      if (p.add != null) { const ya = cs.priceToCoordinate(p.add); if (ya != null) { g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x0, ya); g.lineTo(right, ya); g.stroke();
+        g.fillStyle = cssv('--ink'); g.fillText('เพิ่มไม้ ' + fmtP(p.add) + ' (SL→SD0)', x0 + 6, ya - 9); } }
+      g.setLineDash([]);
+      const lab = (txt, y, col, dy) => { g.fillStyle = col; g.fillText(txt, x0 + 6, y + dy); };
+      lab((p.d > 0 ? '▲ ' : '▼ ') + p.n + ' ' + fmtP(p.e) + (p.on ? '' : ' (รอ OI)'), ye, cssv('--ink'), p.d > 0 ? -10 : 10);
+      lab('TP ' + fmtP(p.tp), yt, LWC.up, p.d > 0 ? 10 : -10);
+      lab('SL ' + fmtP(p.sl), ys, LWC.dn, p.d > 0 ? -10 : 10);
+      g.globalAlpha = 1;
+    }
+    g.restore();
+  }
+
+  /* live last candle: futures kline stream for the shown asset */
+  function live() {
+    const want = shown() && LWC ? CFG[key()].s.toLowerCase() : '';
+    if (want === wsKey && ws) return;
+    if (ws) { try { ws.close(); } catch (e) { /* closed */ } ws = null; } wsKey = '';
+    if (!want || typeof WebSocket === 'undefined') return;
+    try { ws = new WebSocket(`wss://fstream.binance.com/ws/${want}@kline_1h`); } catch (e) { ws = null; return; }
+    wsKey = want; const mine = ws;
+    ws.onmessage = (ev) => {
+      if (mine !== ws || !LWC || !D) return;
+      let m; try { m = JSON.parse(ev.data).k; } catch (e) { return; } if (!m) return;
+      const bar = { t: +m.t, o: +m.o, h: +m.h, l: +m.l, c: +m.c };
+      const last = D.k[D.k.length - 1];
+      if (bar.t === last.t) Object.assign(last, bar); else if (bar.t > last.t) D.k.push(bar); else return;
+      try { LWC.cs.update({ time: tt(bar.t), open: bar.o, high: bar.h, low: bar.l, close: bar.c }); } catch (e) { return; }
+      D.pNow = bar.c; const v = document.querySelector('#boi-strip > div .v'); if (v) v.textContent = '$' + num(bar.c, C.d);
+    };
+    ws.onclose = () => { if (mine === ws) { ws = null; wsKey = ''; } };
+  }
+
   function learn() {
     const b = $('boi-learnbox'); if (!b) return; b.replaceChildren();
     b.append(el('p', '', `ทดสอบกับ ${C.period} ดูราคาและ OI ย้อนหลัง 24 ชม. แล้ววัดผล 24 ชม. ถัดไป (ปกติเฉลี่ย ${C.base})`));
@@ -8023,12 +8177,12 @@ const SPC = (() => {
     const ul = el('ul'); for (const [h, x] of C.sys) { const li = el('li'); li.append(el('b', '', h), document.createTextNode(' ' + x)); ul.append(li); }
     b.append(w, el('h4', '', 'ระบบที่ผ่านการทดสอบ'), ul, el('p', '', 'OI บอกแค่เงินไหลเข้าหรือออก ใช้เป็นตัวกรองทิศ ไม่ใช่สัญญาณเดี่ยว'));
   }
-  function draw() { const ti = $('boi-title'); if (ti) ti.textContent = C.name + ': อ่าน OI'; strip(); stateCard(); chart(); sdCard(); learn(); }
+  function draw() { const ti = $('boi-title'); if (ti) ti.textContent = C.name + ': อ่าน OI'; strip(); stateCard(); pchart(); chart(); sdCard(); learn(); }
 
   const shown = () => (document.body.dataset.page === 'boi' || document.body.dataset.page === 'xoi') && document.visibilityState === 'visible';
   function tickOn() {
     clearInterval(timer); timer = 0;
-    if (!shown()) return;
+    if (!shown()) { live(); return; }
     C = CFG[key()]; D = CACHE[key()] || null;
     if (!D || Date.now() - D.at > 50e3) { draw(); load(); } else draw();
     timer = setInterval(() => { if (shown()) load(); else { clearInterval(timer); timer = 0; } }, 60e3);
@@ -8036,6 +8190,8 @@ const SPC = (() => {
   document.addEventListener('vg:view', () => setTimeout(tickOn, 30));
   document.addEventListener('visibilitychange', tickOn);
   window.addEventListener('resize', () => { if (shown() && D) chart(); });
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#boi-mode button[data-m]'); if (!b) return;
+    mode = b.dataset.m; document.querySelectorAll('#boi-mode button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (D) pchart(); });
   window.VGBoi = { load, _calc: calc, get data() { return D; } };
 })();
 

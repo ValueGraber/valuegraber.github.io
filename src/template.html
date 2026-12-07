@@ -1336,6 +1336,15 @@ details.how .sec-note { margin: 6px 0 0; }
 .boi-bias { font-size: 17px; font-weight: 600; margin: 12px 0 2px; }
 .boi-bias.pos { color: var(--jade); } .boi-bias.neg { color: var(--brick); }
 .boi-learn td, .boi-learn th { white-space: normal; }
+.boi-pchead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.boi-pchead h3 { margin: 0; }
+.boi-crowd { margin: 12px 0 8px; font-size: 16px; }
+.boi-crowd b { font-weight: 600; }
+.boi-arrow { font-size: 20px; margin-right: 8px; } .boi-arrow.pos { color: var(--jade); } .boi-arrow.neg { color: var(--brick); }
+#boi-pc { min-height: 380px; }
+.boi-pcw { position: relative; height: 380px; }
+.boi-ov { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+@media (max-width: 600px) { .boi-pcw { height: 320px; } #boi-pc { min-height: 320px; } }
 </style>
 </head>
 <body>
@@ -1541,6 +1550,13 @@ details.how .sec-note { margin: 6px 0 0; }
     <p class="sec-note">OI (open interest) คือจำนวนสัญญา futures ที่ยังเปิดค้างอยู่ ดูคู่กับราคาจะรู้ว่าเงินใหม่ไหลเข้าฝั่งไหน หรือแค่คนปิดหนี ข้อมูลจาก Binance futures อัปเดตทุก 1 นาทีขณะเปิดหน้านี้</p>
     <div class="strip" id="boi-strip"></div>
     <div class="panel" id="boi-state"></div>
+    <div class="panel" style="margin-top:16px">
+      <div class="boi-pchead"><h3>กราฟ 1 ชม. และจุดรอเข้า</h3>
+        <div class="seg" id="boi-mode" role="group" aria-label="แผนที่แสดง"><button type="button" data-m="bo" aria-pressed="true">หลุดกรอบ 2SD</button><button type="button" data-m="sd" aria-pressed="false">SD รายวัน</button></div></div>
+      <div class="boi-crowd" id="boi-crowd"></div>
+      <div id="boi-pc"></div>
+      <p class="pf-hint">กล่องเขียว = จุดเข้าถึง TP · กล่องแดง = จุดเข้าถึง SL · สีจาง = ยังรอ OI ยืนยัน · แท่งล่าสุดอัปเดตสด</p>
+    </div>
     <div class="panel" style="margin-top:16px"><h3>OI เทียบราคา 72 ชั่วโมง</h3><div id="boi-chart" class="chart"></div>
       <div class="boi-leg"><span><i style="background:var(--accent)"></i>OI</span><span><i style="background:var(--ink-3)"></i>ราคา</span></div></div>
     <p class="pf-hint" style="margin:12px 4px">ราคาจาก Binance อาจต่างจาก Exness เล็กน้อย ทุกอย่างเป็นการประมาณ ไม่ใช่คำแนะนำการลงทุน</p>
