@@ -1345,6 +1345,12 @@ details.how .sec-note { margin: 6px 0 0; }
 .boi-pcw { position: relative; height: 380px; }
 .boi-ov { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 @media (max-width: 600px) { .boi-pcw { height: 320px; } #boi-pc { min-height: 320px; } }
+.wd-card { padding: 10px 0; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.wd-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .wd-top .sym { font-weight: 600; font-size: 17px; cursor: pointer; } .wd-x { margin-left: auto; font-size: 13px; padding: 2px 8px; }
+.wd-why, .wd-bt { color: var(--ink-2); font-size: 13px; } .wd-bt.pos { color: var(--jade); } .wd-bt.neg { color: var(--brick); }
+.wd-buy { display: flex; gap: 6px 10px; align-items: baseline; flex-wrap: wrap; } .wd-amt { font-size: 18px; } .wd-m { font-size: 15px; }
+.wd-sum { font-weight: 600; margin: 4px 0 6px; }
+.wd-mx { border-collapse: collapse; font-size: 14px; } .wd-mx th, .wd-mx td { padding: 4px 10px; border: 1px solid var(--line); text-align: center; } .wd-mx td.on { background: var(--jade-soft); color: var(--jade); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -1932,6 +1938,18 @@ details.how .sec-note { margin: 6px 0 0; }
 
   
 
+  <section class="panel" id="wd" data-sub="wd">
+    <div class="ph"><div><h3>DCA รายสัปดาห์ตามจังหวะ</h3><p>งบเท่าเดิมทุกสัปดาห์ แล้วปรับมากน้อยด้วย 2 ชั้น: <b>จังหวะราคาสัปดาห์นี้</b> (ห่างเส้น 10 สัปดาห์ ลงจากจุดสูงสุด 1 ปี RSI รายสัปดาห์) × <b>ความน่าซื้อแบบ VI</b> (คะแนน VI ของหุ้น หรือความคุ้มของตลาดสำหรับ SPY)</p></div></div>
+    <div class="controls wd-set">
+      <label class="mini">งบต่อสัปดาห์ <input class="inp" id="wd-amt" type="number" min="0" step="any" inputmode="decimal"></label>
+      <span class="seg" id="wd-cur"><button type="button" data-v="THB" aria-pressed="true">บาท</button><button type="button" data-v="USD" aria-pressed="false">ดอลลาร์</button></span>
+      <label class="mini">เพิ่มหุ้น <input class="inp" id="wd-sym" type="text" autocapitalize="characters" placeholder="เช่น SPY, MSFT" style="width:9em"></label>
+      <button class="btn-line" id="wd-add" type="button">เพิ่ม</button><span class="pf-hint" id="wd-msg"></span>
+    </div>
+    <div id="wd-out"></div>
+    <details class="how"><summary>วิธีใช้และเรื่องเวลาซื้อ 23/5</summary><p>เปิดหน้านี้ทุกวันจันทร์ ซื้อตามยอดในการ์ด ถ้าจังหวะ "ถูก" ซื้อได้เลย ถ้า "ปกติ" หรือ "แพง" ตั้ง limit ตามราคาที่บอก ถ้าถึงวันศุกร์ยังไม่ได้ ซื้อราคาตลาด จะได้ไม่พลาดสัปดาห์ไหน สัปดาห์ที่ซื้อน้อยกว่างบ เก็บส่วนต่างไว้ใช้ในสัปดาห์ที่ได้ตัวคูณเกิน 1</p><p>ตลาดสหรัฐฯ เปิดซื้อขายได้ 23 ชั่วโมง 5 วันแล้ว แต่ช่วงกลางคืนของสหรัฐฯ คนซื้อขายน้อย ส่วนต่างราคากว้าง ถ้าซื้อช่วงนั้นใช้ limit เท่านั้น ช่วงที่ดีที่สุดคือเวลาตลาดปกติ ราว 21:30–04:00 น. เวลาไทยในหน้าหนาว (20:30–03:00 น. ในหน้าร้อน)</p><p>ผลย้อนหลังคิดจากราคาปิดรายสัปดาห์ราว 1 ปี โดยถือว่าระดับ VI เท่ากับวันนี้ตลอด จึงเป็นแค่ตัวช่วยดู</p></details>
+    <div class="alert">ตัวช่วยตัดสินใจ ไม่ใช่คำแนะนำการลงทุน ราคาเป็นราคาปิดล่าสุดของระบบ</div>
+  </section>
   <section class="panel" id="pf-dca" data-sub="hold">
     <div class="ph"><div><h3>แผน DCA งวดนี้</h3><p id="dca-range">ตั้งเงิน DCA ต่องวดในตารางด้านล่าง</p></div></div>
     <div id="dca-list" class="dca-list"></div>
@@ -4198,7 +4216,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       ['opt', 'ออปชั่น', 'scan', [['opt'], ['optplan', 'วางแผนเทรด', 'เลือกสัญญา จุดทำกำไร จุดตัดขาดทุน และขนาดไม้', true], ['optpaper', 'เทรดจำลอง', 'ฝึกด้วยเงินปลอม ราคาจริง ระบบปิดให้ตามแผน', true], ['optlearn', 'หลักจุดเข้า-ออก', 'สรุปกฎที่ระบบใช้ตัดสิน', false]]],
       ['boi', 'BTC OI', 'scan', [['boi'], ['boisd', 'กรอบ SD รายวัน', 'SD0 ±1 ±2 ของวันนี้ และแผนเข้า เพิ่มไม้ ปิด', true], ['boilearn', 'วิธีอ่านและผลทดสอบ', 'แต่ละแบบของราคากับ OI หมายถึงอะไร ทดสอบแล้วได้เท่าไร', false]]],
       ['xoi', 'ทอง OI', 'scan', [['boi'], ['boisd', 'กรอบ SD รายวัน', 'SD0 ±1 ±2 ของวันนี้ และแผนเข้า เพิ่มไม้ ปิด', true], ['boilearn', 'วิธีอ่านและผลทดสอบ', 'แต่ละแบบของราคากับ OI หมายถึงอะไร ทดสอบแล้วได้เท่าไร', false]]],
-      ['plan', 'แผน DCA', 'port', [['hold'], ['cal', 'ปฏิทินหุ้นของฉัน', 'วันประกาศงบและวันขึ้นเครื่องหมาย XD', false], ['grow', 'การเติบโตและเป้าหมาย', 'พอร์ตโตแค่ไหน เทียบกับซื้อ S&P 500', false]]],
+      ['plan', 'แผน DCA', 'port', [['wd'], ['hold'], ['cal', 'ปฏิทินหุ้นของฉัน', 'วันประกาศงบและวันขึ้นเครื่องหมาย XD', false], ['grow', 'การเติบโตและเป้าหมาย', 'พอร์ตโตแค่ไหน เทียบกับซื้อ S&P 500', false]]],
       ['log', 'บันทึก', 'port', [['add']]]],
     biz: [['main', 'สรุปและจด', 'biz', [['sum'], ['add']]], ['docs', 'เอกสารและสต็อก', 'biz', [['inv'], ['prod']]], ['tax', 'ภาษี', 'biz', [['tax']]]],
   };
@@ -5441,6 +5459,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
 /*TRADE*/
 /*OPTIONS*/
 /*SWING*/
+/*WDCA*/
 /*GTRADE*/
 /*BTCOI*/
 </script>
@@ -5518,7 +5537,7 @@ if (FB && window.VGPort) {
     const v = { name: devName, ver: window.VG_BUILD || '', n: window.VGGT ? window.VGGT.get().tx.length : 0, h };
     if (!mineLast || cj({ ...mineLast, at: 0 }) !== cj({ ...v, at: 0 })) mineLast = { ...v, at: Date.now() }; return mineLast; };
   /* settings some pages keep in their own storage key (gold weekly budget/targets, หุ้นเทรด account size, forecast toggle): synced inside the money doc */
-  const LOCK = ['valuegrab-spotset-v1', 'vg-swing-v1', 'vg-fcvar'];
+  const LOCK = ['valuegrab-spotset-v1', 'vg-swing-v1', 'vg-fcvar', 'vg-wdca-v1'];
   const locGet = () => { const o = {}; LOCK.forEach((k) => { try { const v = localStorage.getItem(k); if (v != null) o[k.replace(/[^a-z0-9]/gi, '_')] = v; } catch (e) { /* ignore */ } }); return o; };
   const locSet = (o) => { let ch = false; LOCK.forEach((k) => { const v = o[k.replace(/[^a-z0-9]/gi, '_')]; if (typeof v !== 'string') return; try { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); ch = true; } } catch (e) { /* ignore */ } });
     if (ch) document.dispatchEvent(new Event('vg:locin')); };
