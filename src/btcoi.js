@@ -224,8 +224,8 @@
     b.append(el('span', 'boi-arrow ' + (up ? 'pos' : 'neg'), up ? '▲' : '▼'),
       el('b', '', `คนส่วนใหญ่ถือ ${up ? 'Long' : 'Short'} ${(up ? c.l : 100 - c.l).toFixed(0)}%`));
     let note = 'สัดส่วนอยู่ในช่วงปกติ ยังบอกทิศไม่ได้';
-    if (c.r < cf.lo) note = `คนถือ Short มากผิดปกติ ราคามักเด้งขึ้นสวนฝูงชน · ${cf.loT}`;
-    else if (c.r > cf.hi && c.r <= cf.hiMax) note = `คนถือ Long แน่นเกินไป ราคามักย่อลงสวนฝูงชน · ${cf.hiT}`;
+    if (c.r < cf.lo) note = `สัดส่วนคนถือ Short สูงกว่าปกติของ ${C.name} ราคามักเด้งขึ้นสวนฝูงชน · ${cf.loT}`;
+    else if (c.r > cf.hi && c.r <= cf.hiMax) note = `สัดส่วนคนถือ Long สูงกว่าปกติของ ${C.name} ราคามักย่อลงสวนฝูงชน · ${cf.hiT}`;
     b.append(el('div', 'pf-hint', `Long/Short = ${c.r.toFixed(2)} · ${note}`));
   }
 
