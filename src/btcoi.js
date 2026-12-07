@@ -301,7 +301,7 @@
     if (want === wsKey && ws) return;
     if (ws) { try { ws.close(); } catch (e) { /* closed */ } ws = null; } wsKey = '';
     if (!want || typeof WebSocket === 'undefined') return;
-    try { ws = new WebSocket(`wss://fstream.binance.com/ws/${want}@kline_1h`); } catch (e) { ws = null; return; }
+    try { ws = new WebSocket(`wss://fstream.binance.com/market/ws/${want}@kline_1h`); } catch (e) { ws = null; return; }
     wsKey = want; const mine = ws;
     ws.onmessage = (ev) => {
       if (mine !== ws || !LWC || !D) return;
