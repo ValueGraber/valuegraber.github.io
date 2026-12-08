@@ -1255,7 +1255,7 @@ body[data-page=gtpp] .gt-off, body[data-page=gtpp] #gt-offmsg { display: none; }
 
 /* invest: two-row nav + overview */
 .subnav.two { flex-direction: column; gap: 0; padding: 0; border-bottom: 0; }
-.subcat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 4px; }
+.subcat { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 4px; }
 .subcat button { border: 0; background: transparent; border-radius: 7px; padding: 9px 4px; font: 600 15px/1.2 var(--font, inherit); color: var(--ink-2); cursor: pointer; transition: background .15s, color .15s; }
 .subcat button:hover { color: var(--ink); }
 .subcat button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
@@ -1369,6 +1369,38 @@ details.how .sec-note { margin: 6px 0 0; }
 .xs-sub { margin-top: 8px; font-weight: 600; }
 @media (max-width: 560px) { .xs-li { grid-template-columns: 3.6em 1fr; } .xs-li .xs-t { grid-column: 1 / -1; } .xs-sr { grid-template-columns: 6.5em 1fr 3em; } .xs-sr .tag { display: none; } }
 .wd-mx { border-collapse: collapse; font-size: 14px; } .wd-mx th, .wd-mx td { padding: 4px 10px; border: 1px solid var(--line); text-align: center; } .wd-mx td.on { background: var(--jade-soft); color: var(--jade); font-weight: 700; }
+
+/* find page, compact (2026-12): less scrolling on the phone */
+.subcat button { padding: 8px 2px; }
+.fxbox .fx-row { align-items: baseline; }
+details.fx-more { margin-top: 6px; } details.fx-more > summary, details.today-d > summary, details.wd-setd > summary { cursor: pointer; color: var(--accent); font-size: 14px; width: fit-content; }
+details.fx-more[open] > summary { margin-bottom: 8px; }
+details.today-d { margin: 0 4px 12px; } details.today-d > summary { width: auto; color: var(--ink); font-size: 16px; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; list-style: none; }
+details.today-d > summary::-webkit-details-marker { display: none; }
+details.today-d > summary b { color: var(--accent); white-space: nowrap; } details.today-d > summary b::after { content: ' ›'; }
+details.today-d[open] > summary b::after { content: ' ⌄'; }
+details.today-d > summary .sec-note { margin: 0; font-size: 14px; color: var(--ink-2); }
+details.today-d .panel { margin-top: 10px; }
+details.wd-setd { margin: 0 0 10px; } details.wd-setd[open] > summary { margin-bottom: 8px; }
+details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer; color: var(--accent); font-size: 14px; width: fit-content; } details.wd-mxd[open] > summary { margin-bottom: 8px; }
+.xs-tabs { margin: 4px 0 12px; display: flex; width: 100%; } .xs-tabs button { flex: 1; padding: 7px 4px; font-size: 14px; } .xs-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 760px) {
+  body[data-page="find"] .hero { padding: 0 4px 12px; }
+  body[data-page="find"] .verdict { font-size: 22px; }
+  body[data-page="find"] .verdict-sub { font-size: 15px; margin-top: 6px; }
+  body[data-page="find"] .fxbox { padding: 12px 16px; }
+  #pick-list .row { grid-template-columns: minmax(0, 1fr) auto 48px; gap: 4px 10px; padding: 10px 14px; }
+  #pick-list .row .ladder { display: none; }
+  #pick-list .row .who { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; }
+  #pick-list .row .who .nm { flex: 1 0 60%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+  #pick-list .row .who .tag { flex: none; }
+  #pick-list .row .who .tag:first-of-type { margin-left: 0; }
+  .xs-who .nm { flex: 1 0 60%; min-width: 0; max-width: none; } .xs-who .tag { order: 2; font-size: 12px; padding: 1px 6px; }
+  .xs-row { padding: 7px 0; }
+  #pick-list .row .who .tag { order: 2; font-size: 12px; padding: 1px 6px; }
+  #pick-list .row .mos { font-size: 17px; } #pick-list .row .mos small { font-size: 11px; }
+  #pick-list .row .score { width: 44px; height: 40px; font-size: 16px; }
+}
 </style>
 </head>
 <body>
@@ -1441,15 +1473,15 @@ details.how .sec-note { margin: 6px 0 0; }
   <section class="panel fxbox" id="fxbox" hidden data-sub="picks">
     <div class="fx-row"><div><small>ค่าเงินดอลลาร์วันนี้</small><b id="fx-now">–</b><small id="fx-chg"></small></div>
       <div id="fx-mine-w" hidden><small>เรทเฉลี่ยที่ฉันแลก</small><b id="fx-mine">–</b><small id="fx-mine-h"></small></div>
-      <div class="fx-other"><small id="fx-other"></small></div></div>
+      </div>
+    <details class="fx-more"><summary>แปลงเงินและเรทอื่น</summary><div class="fx-other"><small id="fx-other"></small></div>
     <div class="fx-calc"><label class="mini">บาท <input class="inp" id="fx-thb" type="number" step="any" min="0" inputmode="decimal" placeholder="10000"></label><span>≈</span><label class="mini">ดอลลาร์ <input class="inp" id="fx-usd" type="number" step="any" min="0" inputmode="decimal" placeholder="300"></label></div>
-    <p class="pf-hint" id="fx-note"></p>
+    <p class="pf-hint" id="fx-note"></p></details>
   </section>
 
   <section id="today" hidden data-sub="picks">
-    <div class="sec-head"><h2>สรุปวันนี้</h2></div>
-    <p class="sec-note" id="today-note"></p>
-    <div class="panel" id="today-body"></div>
+    <details class="today-d"><summary><b>สรุปวันนี้</b><span class="sec-note" id="today-note"></span></summary>
+    <div class="panel" id="today-body"></div></details>
   </section>
 
   <section id="picks" data-sub="picks">
@@ -1460,19 +1492,20 @@ details.how .sec-note { margin: 6px 0 0; }
   </section>
 
   <section class="panel" id="wd" data-sub="wd" style="margin-top:16px">
-    <div class="ph"><div><h3>DCA รายสัปดาห์ตามจังหวะ</h3><p>งบเท่าเดิมทุกสัปดาห์ แล้วปรับมากน้อยด้วย 2 ชั้น: <b>จังหวะราคาสัปดาห์นี้</b> (ห่างเส้น 10 สัปดาห์ ลงจากจุดสูงสุด 1 ปี RSI รายสัปดาห์) × <b>ความน่าซื้อแบบ VI</b> (คะแนน VI ของหุ้น หรือความคุ้มของตลาดสำหรับ SPY)</p></div></div>
+    <div class="ph"><div><h3>DCA รายสัปดาห์ตามจังหวะ</h3><p>งบเท่าเดิมทุกสัปดาห์ ซื้อมากขึ้นตอนราคาถูกและหุ้นดี ซื้อน้อยลงตอนแพง</p></div></div>
+    <details class="wd-setd"><summary>ตั้งค่างบและรายชื่อหุ้น</summary>
     <div class="controls wd-set">
       <label class="mini">งบต่อสัปดาห์ <input class="inp" id="wd-amt" type="number" min="0" step="any" inputmode="decimal"></label>
       <span class="seg" id="wd-cur"><button type="button" data-v="THB" aria-pressed="true">บาท</button><button type="button" data-v="USD" aria-pressed="false">ดอลลาร์</button></span>
       <label class="mini">เพิ่มหุ้น <input class="inp" id="wd-sym" type="text" autocapitalize="characters" placeholder="เช่น SPY, MSFT" style="width:9em"></label>
       <button class="btn-line" id="wd-add" type="button">เพิ่ม</button><span class="pf-hint" id="wd-msg"></span>
-    </div>
+    </div></details>
     <div id="wd-out"></div>
-    <details class="how"><summary>วิธีใช้และเรื่องเวลาซื้อ 23/5</summary><p>เปิดหน้านี้ทุกวันจันทร์ ซื้อตามยอดในการ์ด ถ้าจังหวะ "ถูก" ซื้อได้เลย ถ้า "ปกติ" หรือ "แพง" ตั้ง limit ตามราคาที่บอก ถ้าถึงวันศุกร์ยังไม่ได้ ซื้อราคาตลาด จะได้ไม่พลาดสัปดาห์ไหน สัปดาห์ที่ซื้อน้อยกว่างบ เก็บส่วนต่างไว้ใช้ในสัปดาห์ที่ได้ตัวคูณเกิน 1</p><p>ตลาดสหรัฐฯ เปิดซื้อขายได้ 23 ชั่วโมง 5 วันแล้ว แต่ช่วงกลางคืนของสหรัฐฯ คนซื้อขายน้อย ส่วนต่างราคากว้าง ถ้าซื้อช่วงนั้นใช้ limit เท่านั้น ช่วงที่ดีที่สุดคือเวลาตลาดปกติ ราว 21:30–04:00 น. เวลาไทยในหน้าหนาว (20:30–03:00 น. ในหน้าร้อน)</p><p>ผลย้อนหลังคิดจากราคาปิดรายสัปดาห์ราว 1 ปี โดยถือว่าระดับ VI เท่ากับวันนี้ตลอด จึงเป็นแค่ตัวช่วยดู</p></details>
+    <details class="how"><summary>วิธีใช้และเรื่องเวลาซื้อ 23/5</summary><p>หลักคิด: งบเท่าเดิมทุกสัปดาห์ แล้วปรับมากน้อยด้วย 2 ชั้น: <b>จังหวะราคาสัปดาห์นี้</b> (ห่างเส้น 10 สัปดาห์ ลงจากจุดสูงสุด 1 ปี RSI รายสัปดาห์) × <b>ความน่าซื้อแบบ VI</b> (คะแนน VI ของหุ้น หรือความคุ้มของตลาดสำหรับ SPY)</p><p>เปิดหน้านี้ทุกวันจันทร์ ซื้อตามยอดในการ์ด ถ้าจังหวะ "ถูก" ซื้อได้เลย ถ้า "ปกติ" หรือ "แพง" ตั้ง limit ตามราคาที่บอก ถ้าถึงวันศุกร์ยังไม่ได้ ซื้อราคาตลาด จะได้ไม่พลาดสัปดาห์ไหน สัปดาห์ที่ซื้อน้อยกว่างบ เก็บส่วนต่างไว้ใช้ในสัปดาห์ที่ได้ตัวคูณเกิน 1</p><p>ตลาดสหรัฐฯ เปิดซื้อขายได้ 23 ชั่วโมง 5 วันแล้ว แต่ช่วงกลางคืนของสหรัฐฯ คนซื้อขายน้อย ส่วนต่างราคากว้าง ถ้าซื้อช่วงนั้นใช้ limit เท่านั้น ช่วงที่ดีที่สุดคือเวลาตลาดปกติ ราว 21:30–04:00 น. เวลาไทยในหน้าหนาว (20:30–03:00 น. ในหน้าร้อน)</p><p>ผลย้อนหลังคิดจากราคาปิดรายสัปดาห์ราว 1 ปี โดยถือว่าระดับ VI เท่ากับวันนี้ตลอด จึงเป็นแค่ตัวช่วยดู</p></details>
     <div class="alert">ตัวช่วยตัดสินใจ ไม่ใช่คำแนะนำการลงทุน ราคาเป็นราคาปิดล่าสุดของระบบ</div>
   </section>
   <section class="panel" id="xs" data-sub="xs" style="margin-top:16px">
-    <div class="ph"><div><h3>ทิศทางโลกและสัญญาณเสริม</h3><p>VI บอกว่า<b>หุ้นตัวไหน</b>น่าซื้อ ส่วนนี้ช่วยดูว่า<b>ตอนนี้</b>เข้าได้ไหม: ภาพเศรษฐกิจ เงินไหลเข้ากลุ่มไหน ข่าวพูดถึงอะไร และหุ้นที่สัญญาณหลายอย่างไปทางเดียวกัน</p></div></div>
+    <div class="ph"><div><h3>ทิศทางโลกและสัญญาณเสริม</h3><p>VI บอกว่าหุ้นตัวไหนน่าซื้อ ส่วนนี้ช่วยดูว่าตอนนี้เข้าได้ไหม</p></div></div>
     <div id="xs-out"><div class="loading">กำลังโหลด…</div></div>
     <details class="how"><summary>วิธีใช้</summary><p>เริ่มจากหุ้นที่ VI ให้ "น่าซื้อสะสม" แล้วดูจุด 6 จุด ถ้าเขียว 3 จุดขึ้นไปและไม่มีจุดแดง แปลว่าหลายเรื่องไปทางเดียวกัน เข้าซื้อได้สบายใจขึ้น ถ้ามีจุดแดง 2 จุดขึ้นไป (เช่น นักวิเคราะห์ลดประมาณการกำไรพร้อมข่าวลบ) รอให้นิ่งก่อนค่อยทยอยซื้อ ภาพเศรษฐกิจใช้ปรับความเร็ว: ถ้าเป็นลบหลายข้อ ซื้อช้าลงและเน้นหุ้นคุณภาพสูง ไม่ได้แปลว่าต้องขายทิ้ง</p><p>ข้อมูลรายตัวอัปเดตวันละราว 170 ตัว ครบทุกตัวราว 3 วัน โทนข่าวนับคำบวก/ลบในหัวข่าวภาษาอังกฤษ จึงเป็นค่าหยาบ ควรกดอ่านข่าวจริงก่อนตัดสินใจ</p></details>
     <div class="alert">ตัวช่วยตัดสินใจ ไม่ใช่คำแนะนำการลงทุน ทุกสัญญาณช่วยเพิ่มโอกาส ไม่ได้การันตีกำไร</div>
@@ -4368,7 +4401,7 @@ dash.calc('sectors', {
       ['plan', 'แผนการเงิน', 'money', [['goals', 'เป้าหมายออม', 'เก็บเงินเพื่อเป้าหมายต่างๆ', true], ['emerg', 'เงินฉุกเฉิน', 'มีเงินพอใช้กี่เดือนถ้าไม่มีรายได้', false],
         ['debt', 'หนี้สิน', 'ยอดหนี้ และวิธีปิดหนี้ที่เสียดอกเบี้ยน้อย', false], ['retire', 'เกษียณ', 'ต้องมีเงินเท่าไหร่ถึงจะหยุดทำงานได้', false]]]],
     invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
-      ['find', 'หาหุ้น', 'scan', [['picks'], ['wd'], ['xs', 'ทิศทางโลกและสัญญาณเสริม', 'ดอกเบี้ย เงินเฟ้อ เงินไหลเข้ากลุ่มไหน ข่าวช่วงนี้ และหุ้นที่สัญญาณหลายอย่างไปทางเดียวกัน', true], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', true], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
+      ['find', 'หาหุ้น', 'scan', [['picks'], ['wd'], ['xs', 'ทิศทางโลกและสัญญาณเสริม', 'เศรษฐกิจ เงินไหลเข้ากลุ่มไหน ข่าว และหุ้นที่สัญญาณไปทางเดียวกัน', false], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', false], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
       ['sxp', 'หุ้นเทรด', 'scan', [['sx']]],
       ['gold', 'ทองถือยาว', 'scan', [['swing'], ['tport'], ['swlog', 'ซื้อตามจังหวะช่วยได้แค่ไหน', 'เทียบกับซื้อเท่ากันทุกวันย้อนหลังราว 6 ปี', false]]],
       ['gt', 'เทรดทอง', 'scan', [['gtc'], ['gtj', 'ไม้ของฉัน', 'ไม้ที่เปิดอยู่ ไม้ที่ปิดแล้ว และจดแบบละเอียด', true], ['gtd', 'ปฏิทินกำไรขาดทุน', 'กำไรขาดทุนรายวัน และอัตราชนะของไม้ที่จด', true], ['gttm', 'ไทม์แมชชีน', 'เล่นอนาคตของไม้นี้ 10,000 รอบ ก่อนเข้าจริง', false], ['gtr', 'ขนาดไม้และเงินที่ยอมเสีย', 'เงินที่ยอมเสียต่อไม้ ใช้คำนวณ lot ตอนจดไม้และในหน้าถ้าเข้าทุกไม้', false]]],
@@ -5597,7 +5630,7 @@ dash.calc('sectors', {
 /* auto-update: GitHub Pages lets phones cache the page ~10 min. build.py writes docs/version.json and BUILD below;
    when they differ, reload once through a fresh URL so the new page shows without a manual refresh. */
 (() => {
-  const BUILD = '57bdda9f8a'; window.VG_BUILD = BUILD;
+  const BUILD = '13dc52adbd'; window.VG_BUILD = BUILD;
   try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* ignore */ }
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !j.v) return; window.VG_LATEST = j.v; window.VG_LATEST_AT = Date.now(); document.dispatchEvent(new Event('vg:ver'));
@@ -6815,7 +6848,7 @@ const SPC = (() => {
     const rows = compute(), ok = rows.filter((r) => !r.miss), tot = ok.reduce((a, r) => a + (r.bought ? 0 : r.amt), 0);
     box.append(el('p', 'wd-sum', `สัปดาห์นี้ (เริ่ม ${new Date(weekStart() + 'T00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}) ควรซื้อรวม ${money(tot)} จากงบปกติ ${money(+set.amt || 0)}` + (tot > (+set.amt || 0) ? ' ส่วนที่เกินใช้เงินที่เก็บไว้จากสัปดาห์ที่ราคาแพง' : '')));
     rows.forEach((r) => box.append(card(r)));
-    box.append(el('h3', 'gt-h3', 'ตารางตัวคูณ (ช่องที่ไฮไลต์ = สัปดาห์นี้)'), matrix(rows));
+    const md = el('details', 'wd-mxd'); md.append(el('summary', null, 'ตารางตัวคูณ (ช่องที่ไฮไลต์ = สัปดาห์นี้)'), matrix(rows)); box.append(md);
   };
   const visible = () => { const s = $('wd'); return s && !s.classList.contains('sub-off') && $('view-scan') && !$('view-scan').hidden && document.body.dataset.tab === 'invest'; };
   /* small tag for the picks list: this week's timing × VI multiplier (null until history.json is loaded) */
@@ -6862,6 +6895,7 @@ const SPC = (() => {
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const sg = (v, d = 1) => (v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : '') + v.toFixed(d));
   let X = null, busy = false, err = '';
+  let pane = (() => { try { return localStorage.getItem('vg-xs-pane') || 'stk'; } catch (e) { return 'stk'; } })();
   const LV = { 1: ['buy', 'ดี'], 0: ['watch', 'กลางๆ'], '-1': ['trap', 'ลบ'] };
 
   const secOf = (k) => X && (X.sectors || []).find((s) => s.k === k);
@@ -6941,14 +6975,20 @@ const SPC = (() => {
 
   const visible = () => { const s = $('xs'); return s && !s.classList.contains('sub-off') && $('view-scan') && !$('view-scan').hidden && document.body.dataset.tab === 'invest'; };
   const draw = () => {
-    const box = $('xs-out'); if (!box) return; box.replaceChildren();
+    let box = $('xs-out'); if (!box) return; box.replaceChildren();
     if (!X) { box.append(el('div', 'loading', err || 'กำลังโหลด…')); return; }
-    /* 1. macro */
+    /* one line on the economy, then one pane at a time */
     const R = macroRows(X.macro || {});
-    if (R.length) {
-      const sc = R.reduce((a, x) => a + x.lv, 0);
-      box.append(el('h3', 'gt-h3', 'ภาพเศรษฐกิจสหรัฐตอนนี้'));
-      box.append(el('p', 'xs-verdict ' + (sc >= 2 ? 'pos' : sc <= -2 ? 'neg' : ''), sc >= 2 ? 'โดยรวมเอื้อการลงทุนในหุ้น' : sc <= -2 ? 'หลายตัวชี้ไปทางลบ ทยอยซื้อช้าลงและเลือกหุ้นคุณภาพสูง' : 'กลางๆ ไม่มีแรงหนุนหรือแรงกดดันชัด'));
+    if (R.length) { const sc = R.reduce((a, x) => a + x.lv, 0);
+      box.append(el('p', 'xs-verdict ' + (sc >= 2 ? 'pos' : sc <= -2 ? 'neg' : ''), 'เศรษฐกิจสหรัฐ: ' + (sc >= 2 ? 'โดยรวมเอื้อการลงทุนในหุ้น' : sc <= -2 ? 'หลายตัวชี้ไปทางลบ ทยอยซื้อช้าลงและเลือกหุ้นคุณภาพสูง' : 'กลางๆ ไม่มีแรงหนุนหรือแรงกดดันชัด'))); }
+    const PANES = [['stk', 'หุ้น'], ['mac', 'เศรษฐกิจ'], ['sec', 'กลุ่ม'], ['news', 'ข่าว']];
+    const seg = el('span', 'seg xs-tabs'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'เลือกหัวข้อ');
+    PANES.forEach(([k, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(k === pane));
+      b.addEventListener('click', () => { pane = k; try { localStorage.setItem('vg-xs-pane', k); } catch (e) { /* ignore */ } draw(); }); seg.append(b); });
+    box.append(seg);
+    const out = box; box = el('div', 'xs-pane'); out.append(box);
+    /* 1. macro */
+    if (R.length && pane === 'mac') {
       const t = el('div', 'xs-mac');
       R.forEach((x) => { const r = el('div', 'xs-mr'); const h = el('div', 'xs-mh'); h.append(el('span', 'tag ' + LV[x.lv][0], LV[x.lv][1]), el('b', null, x.k), el('span', 'num', x.v), el('small', null, x.d));
         r.append(h, el('div', 'xs-t', `${x.t} · ข้อมูล ${x.at}`)); t.append(r); });
@@ -6956,9 +6996,8 @@ const SPC = (() => {
     }
     /* 2. sectors */
     const S = (X.sectors || []).filter((s) => s.rs3 != null);
-    if (S.length) {
-      box.append(el('h3', 'gt-h3', 'เงินไหลเข้ากลุ่มไหน'));
-      box.append(el('p', 'pf-hint', `ผลตอบแทน 3 เดือนของกองทุนแต่ละกลุ่ม เทียบ S&P 500 (${sg(X.spy && X.spy.r3)}%)`));
+    if (S.length && pane === 'sec') {
+      box.append(el('p', 'pf-hint', `เงินไหลเข้ากลุ่มไหน: ผลตอบแทน 3 เดือนของกองทุนแต่ละกลุ่ม เทียบ S&P 500 (${sg(X.spy && X.spy.r3)}%)`));
       const mx = Math.max(5, ...S.map((s) => Math.abs(s.rs3))), w = el('div', 'xs-sec');
       S.forEach((s) => { const r = el('div', 'xs-sr'); const bar = el('div', 'xs-bar'); const i = el('i', s.rs3 >= 0 ? 'pos' : 'neg');
         i.style.width = (Math.abs(s.rs3) / mx * 50) + '%'; if (s.rs3 >= 0) i.style.left = '50%'; else i.style.right = '50%'; bar.append(i);
@@ -6968,9 +7007,8 @@ const SPC = (() => {
     }
     /* 3. themes */
     const T = (X.themes || []).filter((t) => t.n > 0).slice(0, 7);
-    if (T.length) {
-      box.append(el('h3', 'gt-h3', 'ข่าวช่วงนี้พูดถึงเรื่องอะไร'));
-      box.append(el('p', 'pf-hint', `จากหัวข่าวล่าสุด ${X.news || 0} ข่าวของหุ้นและตลาด (7 วัน) ลูกศร = สัดส่วนข่าวเทียบรอบก่อนๆ ในสองสัปดาห์`));
+    if (T.length && pane === 'news') {
+      box.append(el('p', 'pf-hint', `ข่าวช่วงนี้พูดถึงเรื่องอะไร: จากหัวข่าวล่าสุด ${X.news || 0} ข่าวของหุ้นและตลาด (7 วัน) ลูกศร = สัดส่วนข่าวเทียบรอบก่อนๆ ในสองสัปดาห์`));
       T.forEach((t) => { const d = el('details', 'xs-th'); const s = el('summary');
         const tn = t.tone == null ? null : t.tone >= 0.2 ? 1 : t.tone <= -0.2 ? -1 : 0;
         s.append(el('b', null, t.th), el('span', 'num', ` ${t.n} ข่าว`), el('small', null, (t.sh != null ? ` · ${t.sh}% ของข่าวทั้งหมด` : '') + (t.tr == null ? '' : t.tr >= 0.3 ? ' ↑ พูดถึงมากขึ้น' : t.tr <= -0.3 ? ' ↓ น้อยลง' : ' ใกล้เดิม')));
@@ -6978,11 +7016,11 @@ const SPC = (() => {
         d.append(s); hlist(t.h, d); box.append(d); });
     }
     /* 4. stocks where everything points the same way */
+    if (pane === 'stk') {
     const scan = (window.VG && window.VG.scan) || [];
     const C = scan.filter((r) => r.signal === 'น่าซื้อสะสม' || r.vi >= 58).map((r) => { const L = lights(r.symbol); return { r, L, s: sum(L) }; })
-      .filter((x) => x.s.n >= 3).sort((a, b) => (ready(b.r, b.s) - ready(a.r, a.s)) || (b.s.g - b.s.b) - (a.s.g - a.s.b) || b.r.vi - a.r.vi).slice(0, 12);
-    box.append(el('h3', 'gt-h3', 'หุ้นที่ VI ดี และสัญญาณเสริมไปทางเดียวกัน'));
-    box.append(el('p', 'pf-hint', 'จุด 6 จุด = ประมาณการกำไร · นักวิเคราะห์ · คนในซื้อ · เงินไหลเข้ากลุ่ม · แข็งกว่าตลาด · โทนข่าว (เขียว ดี / เหลือง กลางๆ / แดง ลบ / เทา ไม่มีข้อมูล)'));
+      .filter((x) => x.s.n >= 3).sort((a, b) => (ready(b.r, b.s) - ready(a.r, a.s)) || (b.s.g - b.s.b) - (a.s.g - a.s.b) || b.r.vi - a.r.vi).slice(0, 8);
+    box.append(el('p', 'pf-hint', 'จุดเรียงตาม: ประมาณการกำไร · นักวิเคราะห์ · คนในซื้อ · เงินไหลเข้ากลุ่ม · แข็งกว่าตลาด · ข่าว'));
     if (!C.length) box.append(el('div', 'na', 'ยังไม่มีหุ้นที่มีข้อมูลพอ'));
     const list = el('div', 'xs-top');
     C.forEach(({ r, L, s }) => { const b = el('button', 'xs-row'); b.type = 'button';
@@ -6992,6 +7030,7 @@ const SPC = (() => {
       b.append(w, dots(L), el('span', 'num xs-g', `${s.g}/${s.n}`), el('span', 'score ' + (r.vi >= 65 ? 'hi' : r.vi >= 50 ? 'md' : 'lo'), String(r.vi)));
       b.addEventListener('click', () => document.dispatchEvent(new CustomEvent('vg:open', { detail: r.symbol }))); list.append(b); });
     box.append(list);
+    }
     box.append(el('p', 'pf-hint', `อัปเดต ${new Date(X.updated).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })} · ราคา ณ ${X.asOf || '–'}`));
   };
 

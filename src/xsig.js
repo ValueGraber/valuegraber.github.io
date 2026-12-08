@@ -8,6 +8,7 @@
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const sg = (v, d = 1) => (v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : '') + v.toFixed(d));
   let X = null, busy = false, err = '';
+  let pane = (() => { try { return localStorage.getItem('vg-xs-pane') || 'stk'; } catch (e) { return 'stk'; } })();
   const LV = { 1: ['buy', 'ดี'], 0: ['watch', 'กลางๆ'], '-1': ['trap', 'ลบ'] };
 
   const secOf = (k) => X && (X.sectors || []).find((s) => s.k === k);
@@ -87,14 +88,20 @@
 
   const visible = () => { const s = $('xs'); return s && !s.classList.contains('sub-off') && $('view-scan') && !$('view-scan').hidden && document.body.dataset.tab === 'invest'; };
   const draw = () => {
-    const box = $('xs-out'); if (!box) return; box.replaceChildren();
+    let box = $('xs-out'); if (!box) return; box.replaceChildren();
     if (!X) { box.append(el('div', 'loading', err || 'กำลังโหลด…')); return; }
-    /* 1. macro */
+    /* one line on the economy, then one pane at a time */
     const R = macroRows(X.macro || {});
-    if (R.length) {
-      const sc = R.reduce((a, x) => a + x.lv, 0);
-      box.append(el('h3', 'gt-h3', 'ภาพเศรษฐกิจสหรัฐตอนนี้'));
-      box.append(el('p', 'xs-verdict ' + (sc >= 2 ? 'pos' : sc <= -2 ? 'neg' : ''), sc >= 2 ? 'โดยรวมเอื้อการลงทุนในหุ้น' : sc <= -2 ? 'หลายตัวชี้ไปทางลบ ทยอยซื้อช้าลงและเลือกหุ้นคุณภาพสูง' : 'กลางๆ ไม่มีแรงหนุนหรือแรงกดดันชัด'));
+    if (R.length) { const sc = R.reduce((a, x) => a + x.lv, 0);
+      box.append(el('p', 'xs-verdict ' + (sc >= 2 ? 'pos' : sc <= -2 ? 'neg' : ''), 'เศรษฐกิจสหรัฐ: ' + (sc >= 2 ? 'โดยรวมเอื้อการลงทุนในหุ้น' : sc <= -2 ? 'หลายตัวชี้ไปทางลบ ทยอยซื้อช้าลงและเลือกหุ้นคุณภาพสูง' : 'กลางๆ ไม่มีแรงหนุนหรือแรงกดดันชัด'))); }
+    const PANES = [['stk', 'หุ้น'], ['mac', 'เศรษฐกิจ'], ['sec', 'กลุ่ม'], ['news', 'ข่าว']];
+    const seg = el('span', 'seg xs-tabs'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'เลือกหัวข้อ');
+    PANES.forEach(([k, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(k === pane));
+      b.addEventListener('click', () => { pane = k; try { localStorage.setItem('vg-xs-pane', k); } catch (e) { /* ignore */ } draw(); }); seg.append(b); });
+    box.append(seg);
+    const out = box; box = el('div', 'xs-pane'); out.append(box);
+    /* 1. macro */
+    if (R.length && pane === 'mac') {
       const t = el('div', 'xs-mac');
       R.forEach((x) => { const r = el('div', 'xs-mr'); const h = el('div', 'xs-mh'); h.append(el('span', 'tag ' + LV[x.lv][0], LV[x.lv][1]), el('b', null, x.k), el('span', 'num', x.v), el('small', null, x.d));
         r.append(h, el('div', 'xs-t', `${x.t} · ข้อมูล ${x.at}`)); t.append(r); });
@@ -102,9 +109,8 @@
     }
     /* 2. sectors */
     const S = (X.sectors || []).filter((s) => s.rs3 != null);
-    if (S.length) {
-      box.append(el('h3', 'gt-h3', 'เงินไหลเข้ากลุ่มไหน'));
-      box.append(el('p', 'pf-hint', `ผลตอบแทน 3 เดือนของกองทุนแต่ละกลุ่ม เทียบ S&P 500 (${sg(X.spy && X.spy.r3)}%)`));
+    if (S.length && pane === 'sec') {
+      box.append(el('p', 'pf-hint', `เงินไหลเข้ากลุ่มไหน: ผลตอบแทน 3 เดือนของกองทุนแต่ละกลุ่ม เทียบ S&P 500 (${sg(X.spy && X.spy.r3)}%)`));
       const mx = Math.max(5, ...S.map((s) => Math.abs(s.rs3))), w = el('div', 'xs-sec');
       S.forEach((s) => { const r = el('div', 'xs-sr'); const bar = el('div', 'xs-bar'); const i = el('i', s.rs3 >= 0 ? 'pos' : 'neg');
         i.style.width = (Math.abs(s.rs3) / mx * 50) + '%'; if (s.rs3 >= 0) i.style.left = '50%'; else i.style.right = '50%'; bar.append(i);
@@ -114,9 +120,8 @@
     }
     /* 3. themes */
     const T = (X.themes || []).filter((t) => t.n > 0).slice(0, 7);
-    if (T.length) {
-      box.append(el('h3', 'gt-h3', 'ข่าวช่วงนี้พูดถึงเรื่องอะไร'));
-      box.append(el('p', 'pf-hint', `จากหัวข่าวล่าสุด ${X.news || 0} ข่าวของหุ้นและตลาด (7 วัน) ลูกศร = สัดส่วนข่าวเทียบรอบก่อนๆ ในสองสัปดาห์`));
+    if (T.length && pane === 'news') {
+      box.append(el('p', 'pf-hint', `ข่าวช่วงนี้พูดถึงเรื่องอะไร: จากหัวข่าวล่าสุด ${X.news || 0} ข่าวของหุ้นและตลาด (7 วัน) ลูกศร = สัดส่วนข่าวเทียบรอบก่อนๆ ในสองสัปดาห์`));
       T.forEach((t) => { const d = el('details', 'xs-th'); const s = el('summary');
         const tn = t.tone == null ? null : t.tone >= 0.2 ? 1 : t.tone <= -0.2 ? -1 : 0;
         s.append(el('b', null, t.th), el('span', 'num', ` ${t.n} ข่าว`), el('small', null, (t.sh != null ? ` · ${t.sh}% ของข่าวทั้งหมด` : '') + (t.tr == null ? '' : t.tr >= 0.3 ? ' ↑ พูดถึงมากขึ้น' : t.tr <= -0.3 ? ' ↓ น้อยลง' : ' ใกล้เดิม')));
@@ -124,11 +129,11 @@
         d.append(s); hlist(t.h, d); box.append(d); });
     }
     /* 4. stocks where everything points the same way */
+    if (pane === 'stk') {
     const scan = (window.VG && window.VG.scan) || [];
     const C = scan.filter((r) => r.signal === 'น่าซื้อสะสม' || r.vi >= 58).map((r) => { const L = lights(r.symbol); return { r, L, s: sum(L) }; })
-      .filter((x) => x.s.n >= 3).sort((a, b) => (ready(b.r, b.s) - ready(a.r, a.s)) || (b.s.g - b.s.b) - (a.s.g - a.s.b) || b.r.vi - a.r.vi).slice(0, 12);
-    box.append(el('h3', 'gt-h3', 'หุ้นที่ VI ดี และสัญญาณเสริมไปทางเดียวกัน'));
-    box.append(el('p', 'pf-hint', 'จุด 6 จุด = ประมาณการกำไร · นักวิเคราะห์ · คนในซื้อ · เงินไหลเข้ากลุ่ม · แข็งกว่าตลาด · โทนข่าว (เขียว ดี / เหลือง กลางๆ / แดง ลบ / เทา ไม่มีข้อมูล)'));
+      .filter((x) => x.s.n >= 3).sort((a, b) => (ready(b.r, b.s) - ready(a.r, a.s)) || (b.s.g - b.s.b) - (a.s.g - a.s.b) || b.r.vi - a.r.vi).slice(0, 8);
+    box.append(el('p', 'pf-hint', 'จุดเรียงตาม: ประมาณการกำไร · นักวิเคราะห์ · คนในซื้อ · เงินไหลเข้ากลุ่ม · แข็งกว่าตลาด · ข่าว'));
     if (!C.length) box.append(el('div', 'na', 'ยังไม่มีหุ้นที่มีข้อมูลพอ'));
     const list = el('div', 'xs-top');
     C.forEach(({ r, L, s }) => { const b = el('button', 'xs-row'); b.type = 'button';
@@ -138,6 +143,7 @@
       b.append(w, dots(L), el('span', 'num xs-g', `${s.g}/${s.n}`), el('span', 'score ' + (r.vi >= 65 ? 'hi' : r.vi >= 50 ? 'md' : 'lo'), String(r.vi)));
       b.addEventListener('click', () => document.dispatchEvent(new CustomEvent('vg:open', { detail: r.symbol }))); list.append(b); });
     box.append(list);
+    }
     box.append(el('p', 'pf-hint', `อัปเดต ${new Date(X.updated).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })} · ราคา ณ ${X.asOf || '–'}`));
   };
 

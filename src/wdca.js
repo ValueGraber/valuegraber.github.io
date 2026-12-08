@@ -103,7 +103,7 @@
     const rows = compute(), ok = rows.filter((r) => !r.miss), tot = ok.reduce((a, r) => a + (r.bought ? 0 : r.amt), 0);
     box.append(el('p', 'wd-sum', `สัปดาห์นี้ (เริ่ม ${new Date(weekStart() + 'T00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}) ควรซื้อรวม ${money(tot)} จากงบปกติ ${money(+set.amt || 0)}` + (tot > (+set.amt || 0) ? ' ส่วนที่เกินใช้เงินที่เก็บไว้จากสัปดาห์ที่ราคาแพง' : '')));
     rows.forEach((r) => box.append(card(r)));
-    box.append(el('h3', 'gt-h3', 'ตารางตัวคูณ (ช่องที่ไฮไลต์ = สัปดาห์นี้)'), matrix(rows));
+    const md = el('details', 'wd-mxd'); md.append(el('summary', null, 'ตารางตัวคูณ (ช่องที่ไฮไลต์ = สัปดาห์นี้)'), matrix(rows)); box.append(md);
   };
   const visible = () => { const s = $('wd'); return s && !s.classList.contains('sub-off') && $('view-scan') && !$('view-scan').hidden && document.body.dataset.tab === 'invest'; };
   /* small tag for the picks list: this week's timing × VI multiplier (null until history.json is loaded) */
