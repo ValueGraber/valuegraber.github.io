@@ -7,7 +7,7 @@
   ins คนในบริษัทซื้อหุ้นในตลาด 180 วัน
   nw  โทนหัวข่าว 14 วัน (นับคำบวก/ลบในหัวข่าว แบบหยาบ) + หัวข่าวล่าสุด 3 ข่าว
 ทุกตัวทุกรอบ: rs3 = ผลตอบแทน 3 เดือนเทียบ SPY
-ภาพใหญ่: ดอกเบี้ย Fed, เงินเฟ้อ CPI, พันธบัตร 10 ปี, ส่วนต่าง 10-2 ปี, ว่างงาน (FRED ไม่ต้องใช้คีย์),
+ภาพใหญ่: ดอกเบี้ย Fed (NY Fed), เงินเฟ้อ CPI และว่างงาน (BLS), พันธบัตร 10 ปีและส่วนต่าง 10 ปี−3 เดือน (Yahoo),
          กองทุนรายกลุ่ม (XLK ฯลฯ) เทียบ SPY, ประเด็นข่าวที่พูดถึงมากขึ้น
 
 รัน:  python signals.py          (หมุนเวียน 170 ตัว)
@@ -178,20 +178,39 @@ def insiders(tk, since):
     return {"b": int(len(buy)), "bv": int(bv), "s": int(len(sell)), "n": int(who)}
 
 
-def fred(sid):
+UA = {"User-Agent": "Mozilla/5.0 ValueGrab (github.com/ValueGraber)"}
+
+
+def nyfed_effr():
+    """อัตราดอกเบี้ยนโยบายจริงรายวัน (EFFR) จาก NY Fed ไม่ต้องใช้คีย์"""
     try:
-        r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": sid}, timeout=30,
-                         headers={"User-Agent": "Mozilla/5.0 ValueGrab"})
+        r = requests.get("https://markets.newyorkfed.org/api/rates/unsecured/effr/last/260.json", timeout=40, headers=UA)
         r.raise_for_status()
-        df = pd.read_csv(io.StringIO(r.text))
-        df.columns = ["d", "v"]
-        df["v"] = pd.to_numeric(df["v"], errors="coerce")
-        df = df.dropna()
-        df["d"] = pd.to_datetime(df["d"])
-        return df.set_index("d")["v"]
+        rows = r.json().get("refRates", [])
+        s = pd.Series({pd.Timestamp(x["effectiveDate"]): float(x["percentRate"]) for x in rows if x.get("percentRate") is not None}).sort_index()
+        return s if len(s) > 20 else None
     except Exception as e:  # noqa: BLE001
-        log(f"  FRED {sid}: {e}")
+        log(f"  NY Fed EFFR: {e}")
         return None
+
+
+def bls(ids):
+    """CPI และอัตราว่างงานรายเดือนจาก BLS API v2 (ไม่ใช้คีย์ ได้วันละ 25 ครั้ง)"""
+    y = datetime.now(timezone.utc).year
+    try:
+        r = requests.post("https://api.bls.gov/publicAPI/v2/timeseries/data/", timeout=40, headers={**UA, "Content-Type": "application/json"},
+                          data=json.dumps({"seriesid": ids, "startyear": str(y - 2), "endyear": str(y)}))
+        r.raise_for_status()
+        out = {}
+        for ser in r.json().get("Results", {}).get("series", []):
+            pts = {pd.Timestamp(f"{x['year']}-{x['period'][1:]}-01"): float(x["value"]) for x in ser.get("data", [])
+                   if x.get("period", "").startswith("M") and x["period"] != "M13" and x.get("value") not in (None, "-")}
+            if pts:
+                out[ser["seriesID"]] = pd.Series(pts).sort_index()
+        return out
+    except Exception as e:  # noqa: BLE001
+        log(f"  BLS: {e}")
+        return {}
 
 
 def back(s, days):
@@ -201,25 +220,26 @@ def back(s, days):
     return float(s2.iloc[-1]) if len(s2) else None
 
 
-def macro():
+def macro(C):
     m = {}
-    f = fred("FEDFUNDS")
-    if f is not None and len(f) > 7:
-        m["fed"] = {"v": rnd(f.iloc[-1]), "d6": rnd(f.iloc[-1] - back(f, 182)), "at": f.index[-1].strftime("%Y-%m")}
-    c = fred("CPIAUCSL")
-    if c is not None and len(c) > 20:
-        yoy = (c / c.shift(12) - 1) * 100
-        yoy = yoy.dropna()
-        m["cpi"] = {"v": rnd(yoy.iloc[-1], 1), "d6": rnd(yoy.iloc[-1] - back(yoy, 182), 1), "at": yoy.index[-1].strftime("%Y-%m")}
-    y = fred("DGS10")
-    if y is not None and len(y) > 70:
-        m["y10"] = {"v": rnd(y.iloc[-1]), "d3": rnd(y.iloc[-1] - back(y, 91)), "at": y.index[-1].strftime("%Y-%m-%d")}
-    cv = fred("T10Y2Y")
-    if cv is not None and len(cv):
-        m["curve"] = {"v": rnd(cv.iloc[-1]), "d3": rnd(cv.iloc[-1] - (back(cv, 91) or cv.iloc[-1])), "at": cv.index[-1].strftime("%Y-%m-%d")}
-    u = fred("UNRATE")
+    f = nyfed_effr()
+    if f is not None:
+        m["fed"] = {"v": rnd(f.iloc[-1]), "d6": rnd(f.iloc[-1] - (back(f, 182) or f.iloc[0])), "at": f.index[-1].strftime("%Y-%m-%d")}
+    B = bls(["CUUR0000SA0", "LNS14000000"])
+    c = B.get("CUUR0000SA0")
+    if c is not None and len(c) > 19:
+        yoy = ((c / c.shift(12) - 1) * 100).dropna()
+        m["cpi"] = {"v": rnd(yoy.iloc[-1], 1), "d6": rnd(yoy.iloc[-1] - (back(yoy, 182) or yoy.iloc[0]), 1), "at": yoy.index[-1].strftime("%Y-%m")}
+    u = B.get("LNS14000000")
     if u is not None and len(u) > 13:
         m["unemp"] = {"v": rnd(u.iloc[-1], 1), "low12": rnd(u.iloc[-13:-1].min(), 1), "at": u.index[-1].strftime("%Y-%m")}
+    y = C["^TNX"].dropna() if "^TNX" in C else None
+    if y is not None and len(y) > 70:
+        m["y10"] = {"v": rnd(y.iloc[-1]), "d3": rnd(y.iloc[-1] - y.iloc[-64]), "at": y.index[-1].strftime("%Y-%m-%d")}
+        b3 = C["^IRX"].dropna() if "^IRX" in C else None
+        if b3 is not None and len(b3) > 70:
+            cv = (y - b3).dropna()
+            m["curve"] = {"v": rnd(cv.iloc[-1]), "d3": rnd(cv.iloc[-1] - cv.iloc[-64]), "at": cv.index[-1].strftime("%Y-%m-%d"), "k": "3m"}
     return m
 
 
@@ -255,7 +275,7 @@ def main():
 
     # ราคา 1 ปี: หุ้นทุกตัว + กองทุนรายกลุ่ม + SPY (ครั้งเดียว)
     etfs = list(SECTOR_ETF.values())
-    tick = [yahoo(s) for s in syms] + etfs + ["SPY"]
+    tick = [yahoo(s) for s in syms] + etfs + ["SPY", "^TNX", "^IRX"]
     log(f"ดึงราคา {len(tick)} ตัว")
     C = closes(tick)
     spy = C["SPY"] if "SPY" in C else None
@@ -338,15 +358,25 @@ def main():
                        "tone": rnd(sum(tn) / len(tn), 2) if tn else None,
                        "h": [[x[0], x[1], x[2], x[3]] for x in sorted(now, key=lambda x: x[3], reverse=True)[:3]]})
     themes.sort(key=lambda t: t["n"], reverse=True)
+    TH = [x for x in (old.get("thist") or []) if x.get("d") != today.isoformat()][-29:]
+    if len(uniq) >= 30:
+        TH.append({"d": today.isoformat(), "N": len(uniq), "c": {t["k"]: t["n"] for t in themes}})
+    for t in themes:
+        t["sh"] = rnd(t["n"] / len(uniq) * 100, 1) if uniq else None
+        prev = [x["c"].get(t["k"], 0) / x["N"] * 100 for x in TH[:-1][-14:] if x.get("N")]
+        if len(prev) >= 3 and t["sh"] is not None:
+            base = sum(prev) / len(prev)
+            t["tr"] = rnd(t["sh"] / base - 1, 2) if base > 0 else None
 
     out = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "asOf": data.get("asOf"),
-        "macro": macro() or old.get("macro", {}),
+        "macro": {**(old.get("macro") or {}), **macro(C)},
         "spy": {"r1": rnd(ret(spy, 21), 1) if spy is not None else None, "r3": rnd(spy3, 1)},
         "sectors": sorted(secs, key=lambda x: -(x["rs3"] or -99)) or old.get("sectors", []),
         "themes": themes if len(uniq) >= 30 else old.get("themes", themes),
         "news": len(uniq),
+        "thist": TH,
         "s": S,
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

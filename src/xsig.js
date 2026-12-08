@@ -2,7 +2,7 @@
    Reads docs/signals.json (signals.py, daily; per-stock data rotates ~170 stocks a run). Six extra lights per stock that VI
    does not already cover: analysts' EPS estimate trend, rating/target changes, insider buying, money flow into the stock's
    sector (sector ETF 3 months vs SPY), the stock's own 3-month strength vs SPY, headline tone. Each light is 1 / 0 / −1 / null.
-   Macro card: Fed funds, CPI y/y, 10-year, 10y−2y, unemployment (FRED). Themes: headline counts this week vs last week. */
+   Macro card: Fed funds, CPI y/y, 10-year, 10y−3m, unemployment (NY Fed EFFR, BLS, Yahoo). Themes: headline counts, share of all headlines vs earlier runs (`thist`). */
 (() => {
   const $ = (id) => document.getElementById(id);
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -78,7 +78,7 @@
       t: v <= 3 && d <= 0 ? 'ชะลอลง เปิดทางให้ลดดอกเบี้ย' : v > 4 || d >= 0.5 ? 'เร่งขึ้น Fed อาจคงหรือขึ้นดอกเบี้ย' : 'ยังสูงกว่าเป้า 2% อยู่บ้าง', at: m.cpi.at }); }
     if (m.y10) { const d = m.y10.d3 ?? 0; R.push({ k: 'พันธบัตรสหรัฐ 10 ปี', v: m.y10.v.toFixed(2) + '%', d: `3 เดือน ${sg(d, 2)}`, lv: d <= -0.25 ? 1 : d >= 0.3 ? -1 : 0,
       t: d <= -0.25 ? 'ลดลง หุ้นเติบโตและหุ้นปันผลได้ประโยชน์' : d >= 0.3 ? 'ขึ้นเร็ว กดดันมูลค่าหุ้น โดยเฉพาะหุ้นเติบโต' : 'ทรงตัว', at: m.y10.at }); }
-    if (m.curve) { const v = m.curve.v; R.push({ k: 'ส่วนต่าง 10 ปี − 2 ปี', v: sg(v, 2), d: '', lv: v < 0 ? -1 : 0,
+    if (m.curve) { const v = m.curve.v; R.push({ k: m.curve.k === '3m' ? 'ส่วนต่าง 10 ปี − 3 เดือน' : 'ส่วนต่าง 10 ปี − 2 ปี', v: sg(v, 2), d: '', lv: v < 0 ? -1 : 0,
       t: v < 0 ? 'กลับหัว: ในอดีตมักเกิดก่อนเศรษฐกิจถดถอย 6–18 เดือน' : 'ปกติ', at: m.curve.at }); }
     if (m.unemp) { const up = m.unemp.v - m.unemp.low12; R.push({ k: 'อัตราว่างงาน', v: m.unemp.v.toFixed(1) + '%', d: `ต่ำสุด 12 เดือน ${m.unemp.low12.toFixed(1)}%`, lv: up >= 0.5 ? -1 : 0,
       t: up >= 0.5 ? 'เพิ่มเร็ว สัญญาณเศรษฐกิจชะลอ' : 'ตลาดแรงงานยังไหว', at: m.unemp.at }); }
@@ -116,10 +116,10 @@
     const T = (X.themes || []).filter((t) => t.n > 0).slice(0, 7);
     if (T.length) {
       box.append(el('h3', 'gt-h3', 'ข่าวช่วงนี้พูดถึงเรื่องอะไร'));
-      box.append(el('p', 'pf-hint', `จากหัวข่าว ${X.news || 0} ข่าวของหุ้นและตลาด 7 วันล่าสุด เทียบสัปดาห์ก่อน`));
+      box.append(el('p', 'pf-hint', `จากหัวข่าวล่าสุด ${X.news || 0} ข่าวของหุ้นและตลาด (7 วัน) ลูกศร = สัดส่วนข่าวเทียบรอบก่อนๆ ในสองสัปดาห์`));
       T.forEach((t) => { const d = el('details', 'xs-th'); const s = el('summary');
-        const ch = t.n0 ? Math.round((t.n / t.n0 - 1) * 100) : null; const tn = t.tone == null ? null : t.tone >= 0.2 ? 1 : t.tone <= -0.2 ? -1 : 0;
-        s.append(el('b', null, t.th), el('span', 'num', ` ${t.n} ข่าว`), el('small', null, t.n0 ? ` (สัปดาห์ก่อน ${t.n0}${ch >= 50 ? ' ↑ มากขึ้น' : ch <= -33 ? ' ↓ น้อยลง' : ''})` : ' (ใหม่)'));
+        const tn = t.tone == null ? null : t.tone >= 0.2 ? 1 : t.tone <= -0.2 ? -1 : 0;
+        s.append(el('b', null, t.th), el('span', 'num', ` ${t.n} ข่าว`), el('small', null, (t.sh != null ? ` · ${t.sh}% ของข่าวทั้งหมด` : '') + (t.tr == null ? '' : t.tr >= 0.3 ? ' ↑ พูดถึงมากขึ้น' : t.tr <= -0.3 ? ' ↓ น้อยลง' : ' ใกล้เดิม')));
         if (tn != null) s.append(el('span', 'tag ' + LV[tn][0], tn === 1 ? 'โทนบวก' : tn === -1 ? 'โทนลบ' : 'โทนกลางๆ'));
         d.append(s); hlist(t.h, d); box.append(d); });
     }
