@@ -61,6 +61,12 @@ jobs:
         if: steps.fresh.outputs.skip != 'true'
         run: node tools/picks.js
 
+      - name: สัญญาณเสริม (ประมาณการกำไร นักวิเคราะห์ คนในซื้อ ข่าว เศรษฐกิจ) ล้มเหลวได้ ไม่กระทบราคา
+        if: steps.fresh.outputs.skip != 'true'
+        continue-on-error: true
+        timeout-minutes: 25
+        run: python signals.py
+
       - name: บันทึกไฟล์ข้อมูลใหม่
         if: steps.fresh.outputs.skip != 'true'
         run: |

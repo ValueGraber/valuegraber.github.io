@@ -1350,6 +1350,24 @@ details.how .sec-note { margin: 6px 0 0; }
 .wd-why, .wd-bt { color: var(--ink-2); font-size: 13px; } .wd-bt.pos { color: var(--jade); } .wd-bt.neg { color: var(--brick); }
 .wd-buy { display: flex; gap: 6px 10px; align-items: baseline; flex-wrap: wrap; } .wd-amt { font-size: 18px; } .wd-m { font-size: 15px; }
 .wd-sum { font-weight: 600; margin: 4px 0 6px; }
+.xs-verdict { font-weight: 600; margin: 0 0 8px; } .xs-verdict.pos, .num.pos { color: var(--jade); } .xs-verdict.neg, .num.neg { color: var(--brick); }
+.xs-mac { display: grid; gap: 8px; } .xs-mr { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.xs-mh { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .xs-mh .num { font-weight: 600; } .xs-mh small, .xs-th small, .xs-hl small { color: var(--ink-2); }
+.xs-t { color: var(--ink-2); font-size: 13px; }
+.xs-sec { display: grid; gap: 6px; } .xs-sr { display: grid; grid-template-columns: 7.5em 1fr 3.2em auto; gap: 8px; align-items: center; font-size: 14px; }
+.xs-sn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .xs-sr .num { text-align: right; }
+.xs-bar { position: relative; height: 8px; background: var(--slate-soft); border-radius: 4px; } .xs-bar i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.xs-bar i.pos { background: var(--jade); } .xs-bar i.neg { background: var(--brick); }
+.xs-th { padding: 6px 0; border-bottom: 1px solid var(--line); } .xs-th summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.xs-hl { padding: 4px 0 4px 10px; font-size: 13px; } .xs-h { color: var(--ink); }
+.xs-top { display: grid; } .xs-row { display: grid; grid-template-columns: 1fr auto 2.6em 2.4em; gap: 8px; align-items: center; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.xs-who { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; min-width: 0; } .xs-who .sym { font-weight: 600; } .xs-who .nm { color: var(--ink-2); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14em; }
+.xs-dots { display: inline-flex; gap: 3px; } .xs-d { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--line); }
+.xs-d.buy { background: var(--jade); } .xs-d.watch { background: var(--ochre); } .xs-d.trap { background: var(--brick); }
+.xs-g { font-size: 13px; text-align: right; }
+.xs-li { display: grid; grid-template-columns: 3.6em 7.5em 1fr; gap: 8px; align-items: baseline; padding: 4px 0; font-size: 14px; } .tag.na { background: var(--slate-soft); color: var(--ink-2); }
+.xs-sub { margin-top: 8px; font-weight: 600; }
+@media (max-width: 560px) { .xs-li { grid-template-columns: 3.6em 1fr; } .xs-li .xs-t { grid-column: 1 / -1; } .xs-sr { grid-template-columns: 6.5em 1fr 3em; } .xs-sr .tag { display: none; } }
 .wd-mx { border-collapse: collapse; font-size: 14px; } .wd-mx th, .wd-mx td { padding: 4px 10px; border: 1px solid var(--line); text-align: center; } .wd-mx td.on { background: var(--jade-soft); color: var(--jade); font-weight: 700; }
 </style>
 </head>
@@ -1452,6 +1470,12 @@ details.how .sec-note { margin: 6px 0 0; }
     <div id="wd-out"></div>
     <details class="how"><summary>วิธีใช้และเรื่องเวลาซื้อ 23/5</summary><p>เปิดหน้านี้ทุกวันจันทร์ ซื้อตามยอดในการ์ด ถ้าจังหวะ "ถูก" ซื้อได้เลย ถ้า "ปกติ" หรือ "แพง" ตั้ง limit ตามราคาที่บอก ถ้าถึงวันศุกร์ยังไม่ได้ ซื้อราคาตลาด จะได้ไม่พลาดสัปดาห์ไหน สัปดาห์ที่ซื้อน้อยกว่างบ เก็บส่วนต่างไว้ใช้ในสัปดาห์ที่ได้ตัวคูณเกิน 1</p><p>ตลาดสหรัฐฯ เปิดซื้อขายได้ 23 ชั่วโมง 5 วันแล้ว แต่ช่วงกลางคืนของสหรัฐฯ คนซื้อขายน้อย ส่วนต่างราคากว้าง ถ้าซื้อช่วงนั้นใช้ limit เท่านั้น ช่วงที่ดีที่สุดคือเวลาตลาดปกติ ราว 21:30–04:00 น. เวลาไทยในหน้าหนาว (20:30–03:00 น. ในหน้าร้อน)</p><p>ผลย้อนหลังคิดจากราคาปิดรายสัปดาห์ราว 1 ปี โดยถือว่าระดับ VI เท่ากับวันนี้ตลอด จึงเป็นแค่ตัวช่วยดู</p></details>
     <div class="alert">ตัวช่วยตัดสินใจ ไม่ใช่คำแนะนำการลงทุน ราคาเป็นราคาปิดล่าสุดของระบบ</div>
+  </section>
+  <section class="panel" id="xs" data-sub="xs" style="margin-top:16px">
+    <div class="ph"><div><h3>ทิศทางโลกและสัญญาณเสริม</h3><p>VI บอกว่า<b>หุ้นตัวไหน</b>น่าซื้อ ส่วนนี้ช่วยดูว่า<b>ตอนนี้</b>เข้าได้ไหม: ภาพเศรษฐกิจ เงินไหลเข้ากลุ่มไหน ข่าวพูดถึงอะไร และหุ้นที่สัญญาณหลายอย่างไปทางเดียวกัน</p></div></div>
+    <div id="xs-out"><div class="loading">กำลังโหลด…</div></div>
+    <details class="how"><summary>วิธีใช้</summary><p>เริ่มจากหุ้นที่ VI ให้ "น่าซื้อสะสม" แล้วดูจุด 6 จุด ถ้าเขียว 3 จุดขึ้นไปและไม่มีจุดแดง แปลว่าหลายเรื่องไปทางเดียวกัน เข้าซื้อได้สบายใจขึ้น ถ้ามีจุดแดง 2 จุดขึ้นไป (เช่น นักวิเคราะห์ลดประมาณการกำไรพร้อมข่าวลบ) รอให้นิ่งก่อนค่อยทยอยซื้อ ภาพเศรษฐกิจใช้ปรับความเร็ว: ถ้าเป็นลบหลายข้อ ซื้อช้าลงและเน้นหุ้นคุณภาพสูง ไม่ได้แปลว่าต้องขายทิ้ง</p><p>ข้อมูลรายตัวอัปเดตวันละราว 170 ตัว ครบทุกตัวราว 3 วัน โทนข่าวนับคำบวก/ลบในหัวข่าวภาษาอังกฤษ จึงเป็นค่าหยาบ ควรกดอ่านข่าวจริงก่อนตัดสินใจ</p></details>
+    <div class="alert">ตัวช่วยตัดสินใจ ไม่ใช่คำแนะนำการลงทุน ทุกสัญญาณช่วยเพิ่มโอกาส ไม่ได้การันตีกำไร</div>
   </section>
   <section id="track" data-sub="track">
     <p class="sec-note">ระบบจดหุ้นที่ขึ้นป้าย "น่าซื้อสะสม" ทุกวันพร้อมราคา แล้ววัดว่าถ้าซื้อเท่ากันทุกตัววันนั้น ตอนนี้ได้ผลเทียบกับซื้อ S&amp;P 500 (SPY) วันเดียวกันเท่าไหร่ นี่คือวิธีเดียวที่รู้ว่าตัวกรองนี้ใช้ได้จริง</p>
@@ -2424,6 +2448,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     if (r.flags && r.flags.length) { const f = el('span', 'tag trap', 'ข้อมูลน่าสงสัย'); f.title = r.flags.join(' · '); who.append(f); }
     const bo = window.VGPort && window.VGPort.bought ? window.VGPort.bought() : null; const bt = bo && bo.map[r.symbol];
     const wc = window.VGWdca && window.VGWdca.chip(r.symbol); if (wc) who.append(wc);
+    const xc = window.VGX && window.VGX.chip(r.symbol); if (xc) who.append(xc);
     if (bt) who.append(el('span', 'tag bought', `✓ ซื้อแล้ว${bo.label} ${new Date(bt.date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}`));
     const mv = r.mos3 ?? r.mos; const m = el('div', 'mos ' + (mv == null ? '' : mv >= 0 ? 'pos' : 'neg'), pc(mv));
     m.append(el('small', null, mv == null ? '' : mv >= 0 ? 'ต่ำกว่ามูลค่า' : 'แพงกว่ามูลค่า'));
@@ -2583,6 +2608,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       b.append(el('span', null, k), t, el('b', null, v == null ? '–' : String(v))); bars.append(b);
     });
     box.append(bars);
+    const xb = window.VGX && window.VGX.block(r.symbol); if (xb) box.append(xb);
     const v3 = val3(r);
     if (v3 && v3.mid) {
       const g3 = el('div', 'group val3'); g3.append(el('h4', null, 'มูลค่าเหมาะสม 3 วิธี [ประมาณ]'));
@@ -4210,7 +4236,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       ['plan', 'แผนการเงิน', 'money', [['goals', 'เป้าหมายออม', 'เก็บเงินเพื่อเป้าหมายต่างๆ', true], ['emerg', 'เงินฉุกเฉิน', 'มีเงินพอใช้กี่เดือนถ้าไม่มีรายได้', false],
         ['debt', 'หนี้สิน', 'ยอดหนี้ และวิธีปิดหนี้ที่เสียดอกเบี้ยน้อย', false], ['retire', 'เกษียณ', 'ต้องมีเงินเท่าไหร่ถึงจะหยุดทำงานได้', false]]]],
     invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
-      ['find', 'หาหุ้น', 'scan', [['picks'], ['wd'], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', true], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
+      ['find', 'หาหุ้น', 'scan', [['picks'], ['wd'], ['xs', 'ทิศทางโลกและสัญญาณเสริม', 'ดอกเบี้ย เงินเฟ้อ เงินไหลเข้ากลุ่มไหน ข่าวช่วงนี้ และหุ้นที่สัญญาณหลายอย่างไปทางเดียวกัน', true], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', true], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
       ['sxp', 'หุ้นเทรด', 'scan', [['sx']]],
       ['gold', 'ทองถือยาว', 'scan', [['swing'], ['tport'], ['swlog', 'ซื้อตามจังหวะช่วยได้แค่ไหน', 'เทียบกับซื้อเท่ากันทุกวันย้อนหลังราว 6 ปี', false]]],
       ['gt', 'เทรดทอง', 'scan', [['gtc'], ['gtj', 'ไม้ของฉัน', 'ไม้ที่เปิดอยู่ ไม้ที่ปิดแล้ว และจดแบบละเอียด', true], ['gtd', 'ปฏิทินกำไรขาดทุน', 'กำไรขาดทุนรายวัน และอัตราชนะของไม้ที่จด', true], ['gttm', 'ไทม์แมชชีน', 'เล่นอนาคตของไม้นี้ 10,000 รอบ ก่อนเข้าจริง', false], ['gtr', 'ขนาดไม้และเงินที่ยอมเสีย', 'เงินที่ยอมเสียต่อไม้ ใช้คำนวณ lot ตอนจดไม้และในหน้าถ้าเข้าทุกไม้', false]]],
@@ -5462,6 +5488,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
 /*OPTIONS*/
 /*SWING*/
 /*WDCA*/
+/*XSIG*/
 /*GTRADE*/
 /*BTCOI*/
 </script>
