@@ -723,6 +723,19 @@ h2 { font-size: 22px; font-weight: 600; letter-spacing: 0; }
 .ret-in { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 6px 0 12px; }
 .ret-in .mini { display: grid; gap: 4px; font-size: 13px; }
 .ret-in .inp.sm { width: 90px; }
+.p-row .p-lk { grid-column: 1 / -1; font-size: 14px; padding-top: 6px; padding-bottom: 6px; color: var(--ink-2); }
+.od-sum { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; font-size: 15px; color: var(--ink-2); }
+.od-sum b { color: var(--ink); font-weight: 600; }
+.od-st { white-space: nowrap; }
+.tbl.od-items { min-width: 0; }
+.od-items td, .od-items th { padding-left: 4px; padding-right: 4px; }
+.od-items .od-q { width: 70px; } .od-items .od-p { width: 100px; }
+@media (max-width: 720px) { .tbl.od-items { table-layout: fixed; } .od-items th:nth-child(4), .od-items td:nth-child(4) { display: none; } .od-items th:nth-child(2) { width: 62px; } .od-items th:nth-child(3) { width: 86px; } .od-items th:nth-child(5) { width: 34px; } .od-items .od-q, .od-items .od-p { width: 100%; } .tbl.od-items td.l .inp { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; } .od-items select { padding-right: 22px; } .od-items input { box-sizing: border-box; min-width: 0; } }
+.od-st .btn-line { margin-left: 8px; }
+.od-chs { display: grid; gap: 8px; margin: 8px 0; }
+.od-ch { display: grid; grid-template-columns: 1.6fr 1fr 1fr auto; gap: 8px; align-items: end; }
+.mv-pre { margin-top: 8px; }
+.mv-pre .neg { font-weight: 600; }
 .p-stock { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 .iv-ed { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: var(--bg); margin: 10px 0 16px; }
 .iv-ed .inp { background: var(--surface); }
@@ -2095,7 +2108,7 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
 <div id="view-biz" hidden>
   <p class="pf-intro" data-sub="sum">จดรายรับรายจ่ายของธุรกิจ ดูกำไรแต่ละเดือน เงินหมดไปกับอะไร และคิดต้นทุนต่อชิ้นเพื่อตั้งราคาขายให้มีกำไร ใช้ได้กับธุรกิจทุกแบบ ตั้งหมวดเองได้ ล็อกอินบัญชีเดียวกับพอร์ตแล้วข้อมูลจะซิงค์ทุกเครื่อง</p>
 
-  <div class="b-month" data-sub="sum add"><button type="button" class="b-nav" id="b-prev" aria-label="เดือนก่อน">‹</button><h2 id="b-month"></h2><button type="button" class="b-nav" id="b-next" aria-label="เดือนถัดไป">›</button></div>
+  <div class="b-month" data-sub="sum add ord"><button type="button" class="b-nav" id="b-prev" aria-label="เดือนก่อน">‹</button><h2 id="b-month"></h2><button type="button" class="b-nav" id="b-next" aria-label="เดือนถัดไป">›</button></div>
   <div class="strip" id="b-strip" data-sub="sum">
     <div><div class="k">รายรับ</div><div class="v pos" id="b-in">0 บาท</div><div class="h" id="b-in-h"></div></div>
     <div><div class="k">รายจ่าย</div><div class="v" id="b-out">0 บาท</div><div class="h" id="b-out-h"></div></div>
@@ -2198,6 +2211,92 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
       </div>
     </div>
     <div class="scroll"><table class="tbl" id="iv-list"><thead><tr><th class="l">เลขที่</th><th class="l">วันที่</th><th class="l">ประเภท</th><th class="l">ลูกค้า</th><th>ยอดรวม</th><th class="l">สถานะ</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+
+  <section class="panel" style="margin-top:16px" id="od-panel" data-sub="ord">
+    <div class="ph"><div><h3>ออร์เดอร์ขายออนไลน์</h3><p>จดออร์เดอร์จาก Shopee, Lazada, TikTok, Facebook หรือหน้าร้าน ระบบหักค่าธรรมเนียมและค่าส่งให้ บอกกำไรจริงต่อออร์เดอร์ ตัดสต็อกสินค้า และพอเงินเข้าแล้วจะลงรายรับรายจ่ายในบัญชีธุรกิจให้เอง</p></div>
+      <button class="btn-solid" id="od-new" type="button">+ เพิ่มออร์เดอร์</button></div>
+    <div id="od-ed" class="iv-ed" hidden>
+      <div class="f-types"><span class="seg" id="od-ch"></span></div>
+      <div class="pf-form f2">
+        <label>เลขออร์เดอร์<input class="inp" id="od-no" placeholder="จากแอปร้าน"></label>
+        <label>วันที่สั่ง<input class="inp" id="od-date" type="date"></label>
+        <label>ชื่อลูกค้า<input class="inp" id="od-cust" placeholder="ไม่ใส่ก็ได้"></label>
+        <label>สถานะ<select class="inp" id="od-st"></select></label>
+      </div>
+      <div class="scroll"><table class="tbl iv-items od-items"><thead><tr><th class="l">สินค้า</th><th>จำนวน</th><th>ราคา/ชิ้น</th><th>รวม</th><th></th></tr></thead><tbody id="od-rows"></tbody></table></div>
+      <button class="linkish" id="od-addrow" type="button">+ เพิ่มสินค้า</button>
+      <div class="pf-form f2" style="margin-top:10px">
+        <label>ค่าส่งที่ลูกค้าจ่าย (บาท)<input class="inp" id="od-ship" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></label>
+        <label>ส่วนลด/โค้ดที่ร้านออก (บาท)<input class="inp" id="od-disc" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></label>
+        <label>ค่าส่งที่ร้านจ่ายจริง (บาท)<input class="inp" id="od-scost" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></label>
+        <label>ค่าธรรมเนียมแพลตฟอร์ม (บาท)<input class="inp" id="od-fee" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label>เลขพัสดุ<input class="inp" id="od-track"></label>
+        <label>บันทึกช่วยจำ<input class="inp" id="od-note"></label>
+      </div>
+      <div class="od-sum" id="od-sum"></div>
+      <div class="pf-actions">
+        <button class="btn-solid" id="od-save" type="button">บันทึก</button>
+        <button class="btn-line" id="od-cancel" type="button">ยกเลิก</button>
+        <span class="pf-hint" id="od-hint"></span>
+      </div>
+    </div>
+    <div class="mini-grid" id="od-grid"></div>
+    <div class="ph" style="margin-top:16px"><h4 class="b-h4" style="margin:0">รายการออร์เดอร์</h4>
+      <span class="seg" id="od-filter"><button type="button" data-v="todo" aria-pressed="true">ต้องทำ</button><button type="button" data-v="ship" aria-pressed="false">ส่งแล้ว</button><button type="button" data-v="all" aria-pressed="false">ทั้งเดือน</button><button type="button" data-v="x" aria-pressed="false">ยกเลิก/คืน</button></span></div>
+    <div class="scroll"><table class="tbl" id="od-list"><thead><tr><th class="l">วันที่</th><th class="l">ช่องทาง</th><th class="l">ออร์เดอร์</th><th class="l">สินค้า</th><th>ลูกค้าจ่าย</th><th>กำไร</th><th class="l">สถานะ</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="panel" style="margin-top:16px" data-sub="ord">
+    <h3>กำไรแยกช่องทาง</h3>
+    <p class="pf-hint" style="margin-top:0">เดือนที่เลือก ไม่นับออร์เดอร์ที่ยกเลิกหรือคืน กำไร = เงินเข้าร้าน − ต้นทุนสินค้าจากหน้าต้นทุนต่อชิ้น</p>
+    <div class="scroll"><table class="tbl" id="od-bych"><thead><tr><th class="l">ช่องทาง</th><th>ออร์เดอร์</th><th>ลูกค้าจ่าย</th><th>ค่าธรรมเนียม+ค่าส่ง</th><th>กำไร</th><th>กำไร/ออร์เดอร์</th></tr></thead><tbody></tbody></table></div>
+    <div id="od-best"></div>
+    <h4 class="b-h4">เป้ากำไรต่อเดือน</h4>
+    <label class="mini">เป้ากำไร (บาท/เดือน) <input class="inp sm" id="od-goal" type="number" step="any" min="0" inputmode="decimal" placeholder="เช่น 10000" style="width:130px"></label>
+    <div class="pf-hint" id="od-goal-h"></div>
+    <details class="log" id="od-chset" style="margin-top:14px"><summary>ตั้งค่าช่องทางขายและค่าธรรมเนียม</summary>
+      <p class="pf-hint">ใส่ % รวมที่แพลตฟอร์มหักจากยอดที่ลูกค้าจ่าย (ค่าคอมมิชชั่น ค่าธุรกรรม ค่าบริการโปรแกรมที่เข้าร่วม) ดูอัตราล่าสุดในแอปร้าน หรือในรายละเอียดเงินที่ได้รับของออร์เดอร์ อัตราเปลี่ยนบ่อย ถ้าออร์เดอร์ไหนหักไม่ตรง ใส่ค่าธรรมเนียมจริงในออร์เดอร์นั้นแทนได้</p>
+      <div id="od-chs" class="od-chs"></div>
+      <button class="linkish" id="od-chadd" type="button">+ เพิ่มช่องทาง</button>
+    </details>
+  </section>
+
+  <section class="panel" style="margin-top:16px" id="mt-panel" data-sub="mat">
+    <div class="ph"><div><h3>สต็อกวัตถุดิบ</h3><p>จดของที่ซื้อเข้า ใช้ไป และนับจริง ระบบบอกว่าเหลือเท่าไหร่ ต้นทุนเฉลี่ยต่อหน่วย และอะไรใกล้หมด จดผลิตสินค้าแล้วระบบตัดวัตถุดิบตามสูตรในต้นทุนต่อชิ้นให้เอง</p></div>
+      <button class="btn-line" id="mt-add" type="button">+ เพิ่มวัตถุดิบ</button></div>
+    <div id="mt-ed" class="iv-ed" hidden>
+      <div class="pf-form f2">
+        <label>ชื่อวัตถุดิบ<input class="inp" id="mt-name" placeholder="เช่น ลูกปัดมุก 6 มม."></label>
+        <label>หน่วย<input class="inp" id="mt-unit" list="mt-units" placeholder="เช่น เม็ด, เมตร, ถุง"></label>
+        <label>ราคาต่อหน่วยตั้งต้น (บาท)<input class="inp" id="mt-cost" type="number" step="any" min="0" inputmode="decimal" placeholder="ใช้จนกว่าจะจดการซื้อ"></label>
+        <label>เตือนเมื่อเหลือไม่เกิน<input class="inp" id="mt-low" type="number" step="any" min="0" inputmode="decimal" placeholder="ไม่เตือน"></label>
+        <label id="mt-q0-l">มีอยู่ตอนนี้<input class="inp" id="mt-q0" type="number" step="any" min="0" inputmode="decimal" placeholder="นับได้กี่หน่วย"></label>
+      </div>
+      <datalist id="mt-units"><option value="ชิ้น"><option value="เม็ด"><option value="เส้น"><option value="เมตร"><option value="ม้วน"><option value="ถุง"><option value="แพ็ก"><option value="กล่อง"><option value="กรัม"></datalist>
+      <div class="pf-actions"><button class="btn-solid" id="mt-save" type="button">บันทึก</button><button class="btn-line" id="mt-cancel" type="button">ยกเลิก</button><span class="pf-hint" id="mt-hint"></span></div>
+    </div>
+    <div class="mini-grid" id="mt-grid"></div>
+    <div class="scroll"><table class="tbl" id="mt-list"><thead><tr><th class="l">วัตถุดิบ</th><th>คงเหลือ</th><th>ต้นทุนเฉลี่ย/หน่วย</th><th>มูลค่าคงเหลือ</th><th>เตือนเมื่อเหลือ</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="panel" style="margin-top:16px" id="mv-panel" data-sub="mat">
+    <h3>จดของเข้า-ออก</h3>
+    <div class="f-types"><span class="seg" id="mv-kind"><button type="button" data-v="buy" aria-pressed="true">ซื้อเข้า</button><button type="button" data-v="use" aria-pressed="false">ใช้ไป/เสียหาย</button><button type="button" data-v="count" aria-pressed="false">นับจริง</button><button type="button" data-v="make" aria-pressed="false">ผลิตสินค้า</button></span></div>
+    <form class="pf-form f2" id="mv-form" autocomplete="off">
+      <label class="mv-m">วัตถุดิบ<select class="inp" id="mv-mat"></select></label>
+      <label class="mv-p" hidden>สินค้าที่ผลิต<select class="inp" id="mv-prod"></select></label>
+      <label><span id="mv-ql">จำนวนที่ซื้อ</span><input class="inp" id="mv-q" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label class="mv-b">ราคารวม (บาท)<input class="inp" id="mv-amt" type="number" step="any" min="0" inputmode="decimal" placeholder="รวมค่าส่งที่จ่าย"></label>
+      <label>วันที่<input class="inp" id="mv-date" type="date"></label>
+      <label class="mv-b b-doc"><span><input type="checkbox" id="mv-exp" checked> ลงเป็นรายจ่ายในบัญชีธุรกิจด้วย</span></label>
+      <label class="wide2">บันทึกช่วยจำ<input class="inp" id="mv-note" placeholder="เช่น ซื้อจากร้าน A, ผลิตล็อตวาเลนไทน์"></label>
+    </form>
+    <div class="pf-hint mv-pre" id="mv-pre"></div>
+    <div class="pf-actions"><button class="btn-solid" id="mv-save" type="button">บันทึก</button><span class="pf-hint" id="mv-hint"></span></div>
+    <h4 class="b-h4">ความเคลื่อนไหวล่าสุด</h4>
+    <div class="scroll"><table class="tbl" id="mv-list"><thead><tr><th class="l">วันที่</th><th class="l">ประเภท</th><th class="l">รายการ</th><th>จำนวน</th><th>บาท</th><th></th></tr></thead><tbody></tbody></table></div>
   </section>
 
   <section class="panel" style="margin-top:16px" id="b-products" data-sub="prod">
@@ -2954,8 +3053,8 @@ dash.calc('sectors', {
   const ymShift = (ym, k) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
   const ymTH = (ym, o = { month: 'long', year: 'numeric' }) => new Date(ym + '-01T00:00:00').toLocaleDateString('th-TH', o);
 
-  let biz = { entries: [], products: [], name: '', invoices: [] };
-  try { const s = JSON.parse(localStorage.getItem(BKEY) || 'null'); if (s && Array.isArray(s.entries)) biz = { entries: s.entries, products: s.products || [], name: s.name || '', invoices: Array.isArray(s.invoices) ? s.invoices : [] }; } catch (e) { /* in memory */ }
+  let biz = { entries: [], products: [], name: '', invoices: [], mats: [], mmoves: [], orders: [], chans: [], goal: '' };
+  try { const s = JSON.parse(localStorage.getItem(BKEY) || 'null'); if (s && Array.isArray(s.entries)) biz = { entries: s.entries, products: s.products || [], name: s.name || '', invoices: Array.isArray(s.invoices) ? s.invoices : [], mats: Array.isArray(s.mats) ? s.mats : [], mmoves: Array.isArray(s.mmoves) ? s.mmoves : [], orders: Array.isArray(s.orders) ? s.orders : [], chans: Array.isArray(s.chans) ? s.chans : [], goal: s.goal ?? '' }; } catch (e) { /* in memory */ }
   const keep = () => { try { localStorage.setItem(BKEY, JSON.stringify(biz)); return true; } catch (e) { return false; } };
   const save = () => { keep(); if (window.VGSync) window.VGSync.push('business'); document.dispatchEvent(new Event('vg:data')); };
   let ym = ymOf(today()), kind = 'in', editId = null, filter = 'all', shown = false;
@@ -3067,6 +3166,13 @@ dash.calc('sectors', {
         r.append(txtIn(x.name, 'เช่น ลูกปัด, ถุงแพ็ก, ค่าส่ง', 'p-pn', (v) => { x.name = v; saveSoon(); }),
           numIn(x.cost, 'ราคา/หน่วย', 'p-num', (v) => { x.cost = v; su(); upd(); saveSoon(); }), el('span', 'p-x', '×'),
           numIn(x.qty, 'ใช้กี่หน่วย', 'p-num sm', (v) => { x.qty = v; su(); upd(); saveSoon(); }), sub, rm);
+        if (biz.mats.length) {
+          const ls = el('select', 'inp p-lk'); ls.setAttribute('aria-label', 'ผูกกับวัตถุดิบในสต็อก'); ls.append(new Option('ไม่ตัดสต็อกวัตถุดิบ', '-'));
+          biz.mats.forEach((m) => ls.append(new Option(`ตัดสต็อก: ${m.name || 'ไม่มีชื่อ'}${m.unit ? ' (' + m.unit + ')' : ''}`, m.id)));
+          const cm = matOfPart(x); ls.value = cm ? cm.id : '-';
+          ls.addEventListener('change', () => { if (ls.value === '-') x.mat = '-'; else { const m = biz.mats.find((y) => y.id === ls.value); x.mat = m.id; if (!x.name) x.name = m.name; if (x.cost === '' || x.cost == null) { const a = matState()[m.id]; if (a && a.avg) x.cost = Math.round(a.avg * 100) / 100; } } save(); drawProducts(); });
+          r.append(ls);
+        }
         su(); parts.append(r);
       });
       const stk = el('div', 'p-stock'); const left = el('b');
@@ -3074,7 +3180,8 @@ dash.calc('sectors', {
       const cnt = numIn('', 'นับได้จริงกี่ชิ้น', 'p-num sm', () => {}); cnt.style.width = '130px';
       const setb = el('button', 'btn-line sm', 'ตั้งยอด'); setb.type = 'button'; setb.addEventListener('click', () => { if (cnt.value === '') return; p.stockBase = +cnt.value; p.stockAt = today(); cnt.value = ''; save(); su2(); drawCats(); });
       const low = numIn(p.low, '0', 'p-num sm', (v) => { if (v === '') delete p.low; else p.low = v; su2(); saveSoon(); });
-      stk.append(el('span', 'p-ph', 'สต็อกคงเหลือ '), left, el('span', 'pf-hint', ' (หักยอดขายที่เลือกสินค้านี้ให้เอง)'), cnt, setb, el('span', 'pf-hint', 'เตือนเมื่อเหลือไม่เกิน'), low); su2();
+      stk.append(el('span', 'p-ph', 'สต็อกคงเหลือ '), left, el('span', 'pf-hint', ' (บวกที่ผลิต หักยอดขายและออร์เดอร์ให้เอง)'), cnt, setb, el('span', 'pf-hint', 'เตือนเมื่อเหลือไม่เกิน'), low); su2();
+      { const cm = canMake(p, matState()); if (cm != null) stk.append(el('span', 'pf-hint', `· วัตถุดิบที่มีพอทำได้อีก ${cm} ชิ้น`)); }
       const addp = el('button', 'linkish', '+ เพิ่มวัตถุดิบ'); addp.type = 'button'; addp.addEventListener('click', () => { p.parts.push({ name: '', cost: '', qty: 1 }); save(); drawProducts(); const rows = card.querySelectorAll('.p-pn'); });
       parts.append(addp, stk);
       card.append(head, parts, out); upd(); box.append(card);
@@ -3168,14 +3275,23 @@ dash.calc('sectors', {
     const entries = (Array.isArray(d.entries) ? d.entries : []).filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && (e.kind === 'in' || e.kind === 'out') && +e.amount > 0)
       .map((e) => ({ id: String(e.id || newId()), date: e.date, kind: e.kind, amount: +e.amount, cat: String(e.cat || '').slice(0, 40), note: String(e.note || '').slice(0, 120), ...(e.prod ? { prod: String(e.prod) } : {}), ...(+e.qty > 0 ? { qty: +e.qty } : {}), ...(e.kind === 'out' && e.doc === false ? { doc: false } : e.kind === 'out' ? { doc: true } : {}), ...(/^\d{4}-\d{2}-\d{2}$/.test(e.at || '') ? { at: e.at } : {}), ...(e.ref ? { ref: String(e.ref).slice(0, 40) } : {}) }));
     const products = (Array.isArray(d.products) ? d.products : []).filter((p) => p && typeof p === 'object').map((p) => ({ id: String(p.id || newId()), name: String(p.name || '').slice(0, 60), price: p.price === '' ? '' : +p.price || '', feePct: p.feePct === '' ? '' : +p.feePct || '',
-      parts: (Array.isArray(p.parts) ? p.parts : []).slice(0, 40).map((x) => ({ name: String(x.name || '').slice(0, 60), cost: x.cost === '' ? '' : +x.cost || '', qty: x.qty === '' ? '' : +x.qty || '' })),
+      parts: (Array.isArray(p.parts) ? p.parts : []).slice(0, 40).map((x) => ({ name: String(x.name || '').slice(0, 60), cost: x.cost === '' ? '' : +x.cost || '', qty: x.qty === '' ? '' : +x.qty || '', ...(x.mat ? { mat: String(x.mat).slice(0, 40) } : {}) })),
       ...(p.stockBase !== undefined && p.stockBase !== '' && isFinite(+p.stockBase) ? { stockBase: +p.stockBase } : {}), ...(/^\d{4}-\d{2}-\d{2}$/.test(p.stockAt || '') ? { stockAt: p.stockAt } : {}), ...(+p.low >= 0 && p.low !== '' && p.low != null ? { low: +p.low } : {}) }));
     const DTk = ['rc', 'inv', 'qt'];
     const invoices = (Array.isArray(d.invoices) ? d.invoices : []).filter((x) => x && DTk.includes(x.type) && /^\d{4}-\d{2}-\d{2}$/.test(x.date)).map((x) => ({ id: String(x.id || newId()), type: x.type, no: String(x.no || '').slice(0, 30), date: x.date,
       cust: String(x.cust || '').slice(0, 80), ctax: String(x.ctax || '').slice(0, 13), addr: String(x.addr || '').slice(0, 160), disc: x.disc === '' ? '' : +x.disc || '', note: String(x.note || '').slice(0, 160), status: x.status === 'paid' ? 'paid' : 'open',
       ...(/^\d{4}-\d{2}-\d{2}$/.test(x.paidOn || '') ? { paidOn: x.paidOn } : {}), entryIds: Array.isArray(x.entryIds) ? x.entryIds.map(String).slice(0, 100) : [],
       items: (Array.isArray(x.items) ? x.items : []).slice(0, 60).map((it) => ({ desc: String(it.desc || '').slice(0, 100), qty: +it.qty || 0, price: +it.price || 0, ...(it.prod ? { prod: String(it.prod) } : {}) })) }));
-    return { entries, products, invoices, name: String(d.name || '').slice(0, 60) };
+    const D8 = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || ''); const nOr = (v) => (v === '' || v == null || !isFinite(+v) ? '' : +v);
+    const arr = (a) => (Array.isArray(a) ? a : []).filter((x) => x && typeof x === 'object');
+    const mats = arr(d.mats).map((m) => ({ id: String(m.id || newId()), name: String(m.name || '').slice(0, 60), unit: String(m.unit || '').slice(0, 20), cost: nOr(m.cost), ...(m.low !== '' && m.low != null && isFinite(+m.low) && +m.low >= 0 ? { low: +m.low } : {}) }));
+    const mmoves = arr(d.mmoves).filter((v) => ['buy', 'use', 'count', 'make'].includes(v.t) && D8(v.date) && isFinite(+v.q)).map((v) => ({ id: String(v.id || newId()), date: v.date, t: v.t, q: +v.q, ts: +v.ts || 0, note: String(v.note || '').slice(0, 120),
+      ...(v.mat ? { mat: String(v.mat) } : {}), ...(v.prod ? { prod: String(v.prod) } : {}), ...(+v.amt > 0 ? { amt: +v.amt } : {}), ...(v.ent ? { ent: String(v.ent) } : {}), ...(Array.isArray(v.use) ? { use: v.use.slice(0, 40).map((u) => ({ mat: String((u && u.mat) || ''), q: +(u && u.q) || 0 })) } : {}) }));
+    const orders = arr(d.orders).filter((o) => D8(o.date)).map((o) => ({ id: String(o.id || newId()), date: o.date, ch: String(o.ch || '').slice(0, 40), no: String(o.no || '').slice(0, 40), cust: String(o.cust || '').slice(0, 80),
+      st: ['new', 'packed', 'shipped', 'done', 'cancel', 'ret'].includes(o.st) ? o.st : 'new', items: arr(o.items).slice(0, 40).map((it) => ({ ...(it.prod ? { prod: String(it.prod) } : {}), name: String(it.name || '').slice(0, 80), q: +it.q || 0, price: +it.price || 0 })),
+      ship: nOr(o.ship), disc: nOr(o.disc), shipCost: nOr(o.shipCost), fee: nOr(o.fee), track: String(o.track || '').slice(0, 40), note: String(o.note || '').slice(0, 120), ents: Array.isArray(o.ents) ? o.ents.map(String).slice(0, 10) : [], ...(D8(o.paidOn) ? { paidOn: o.paidOn } : {}) }));
+    const chans = arr(d.chans).map((c) => ({ id: String(c.id || newId()), name: String(c.name || '').slice(0, 30), pct: nOr(c.pct), fix: nOr(c.fix) }));
+    return { entries, products, invoices, name: String(d.name || '').slice(0, 60), mats, mmoves, orders, chans, goal: nOr(d.goal) };
   };
   $('b-import').addEventListener('change', async (ev) => {
     const f = ev.target.files[0]; if (!f) return;
@@ -3365,7 +3481,11 @@ dash.calc('sectors', {
 
   /* ---------- stock on hand per product ---------- */
   const soldSince = (p) => biz.entries.reduce((a, e) => a + (e.kind === 'in' && e.prod === p.id && (!p.stockAt || e.date >= p.stockAt) ? Number(e.qty) || 0 : 0), 0);
-  const stockOf = (p) => (p.stockBase === '' || p.stockBase == null ? null : Number(p.stockBase) - soldSince(p));
+  const since = (p, d) => !p.stockAt || d >= p.stockAt;
+  const madeSince = (p) => biz.mmoves.reduce((a, v) => a + (v.t === 'make' && v.prod === p.id && since(p, v.date) ? v.q : 0), 0);
+  const SOLD = ['new', 'packed', 'shipped', 'done'];
+  const ordSince = (p) => biz.orders.reduce((a, o) => a + (SOLD.includes(o.st) && since(p, o.date) ? o.items.reduce((b, it) => b + (it.prod === p.id ? Number(it.q) || 0 : 0), 0) : 0), 0);
+  const stockOf = (p) => { const has = !(p.stockBase === '' || p.stockBase == null); if (!has && !biz.mmoves.some((v) => v.t === 'make' && v.prod === p.id)) return null; return (has ? Number(p.stockBase) : 0) + madeSince(p) - soldSince(p) - ordSince(p); };
   const lowStock = () => biz.products.map((p) => ({ p, n: stockOf(p) })).filter((x) => x.n != null && x.n <= (Number(x.p.low) || 0));
 
   /* ---------- documents: receipts, invoices, quotations ---------- */
@@ -3466,14 +3586,286 @@ dash.calc('sectors', {
     window.print();
   };
 
-  const render = () => { if (!shown) return; drawStrip(); drawChart(); drawCats(); drawTx(); fillProdSelect(); drawTax(); drawDocs(); };
+
+  /* ---------- raw materials: moves buy / use / count / make (make = product made, uses its recipe) ---------- */
+  const nm = (x) => String(x || '').trim().toLowerCase();
+  const nf = (v) => (Math.round(v * 100) / 100).toLocaleString('th-TH');
+  const unitOf = (m) => (m && m.unit) || 'หน่วย';
+  const mvOrd = (a, b) => (a.date + String(a.ts || 0).padStart(15, '0')).localeCompare(b.date + String(b.ts || 0).padStart(15, '0'));
+  function matState() {
+    const st = {}; biz.mats.forEach((m) => { st[m.id] = { q: 0, avg: Number(m.cost) || 0 }; });
+    [...biz.mmoves].sort(mvOrd).forEach((v) => {
+      const s = st[v.mat];
+      if (v.t === 'buy' && s) { const q0 = Math.max(0, s.q); if (v.q > 0 && v.amt > 0) s.avg = (q0 * s.avg + v.amt) / (q0 + v.q); s.q += v.q; }
+      else if (v.t === 'use' && s) s.q -= v.q;
+      else if (v.t === 'count' && s) s.q = v.q;
+      else if (v.t === 'make') (v.use || []).forEach((u) => { if (st[u.mat]) st[u.mat].q -= u.q; });
+    });
+    return st;
+  }
+  function matOfPart(x) { if (x.mat === '-') return null; return biz.mats.find((m) => m.id === x.mat) || biz.mats.find((m) => nm(m.name) && nm(m.name) === nm(x.name)) || null; }
+  const recipe = (p) => (p.parts || []).map((x) => ({ m: matOfPart(x), q: Number(x.qty) || 0 })).filter((r) => r.m && r.q > 0);
+  function canMake(p, st) { const r = recipe(p); if (!r.length) return null; return Math.max(0, Math.floor(Math.min(...r.map((x) => (st[x.m.id] ? st[x.m.id].q : 0) / x.q)) + 1e-9)); }
+  const tile = (g, k, v, h, cls) => { const d = el('div'); d.append(el('div', 'k', k), el('div', 'v ' + (cls || ''), v), el('div', 'h', h || '')); g.append(d); };
+  const emptyRow = (tb, n, t) => { const tr = el('tr'); const td = el('td', 'pf-empty', t); td.colSpan = n; tr.append(td); tb.append(tr); };
+  const xBtn = (lab, fn, cls = 'del', t = '✕') => { const b = el('button', cls, t); b.type = 'button'; b.setAttribute('aria-label', lab); b.title = lab; b.addEventListener('click', fn); return b; };
+  const dTH = (d) => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+  const reProd = () => { if (!document.activeElement || !document.activeElement.closest('#p-list')) drawProducts(); };
+
+  let mtEdit = null, mvKind = 'buy';
+  const fillSel = (id, list, lab, first) => { const s = $(id); const v = s.value; s.replaceChildren(); if (first) s.append(new Option(first, '')); list.forEach((x) => s.append(new Option(lab(x), x.id))); if ([...s.options].some((o) => o.value === v)) s.value = v; };
+  const drawMats = () => {
+    const st = matState(); const cur = ymOf(today()); let val = 0; const lows = [];
+    const buyM = biz.mmoves.reduce((a, v) => a + (v.t === 'buy' && ymOf(v.date) === cur ? v.amt || 0 : 0), 0);
+    const tb = $('mt-list').tBodies[0]; tb.replaceChildren();
+    if (!biz.mats.length) emptyRow(tb, 6, 'ยังไม่มีวัตถุดิบ กด "+ เพิ่มวัตถุดิบ" เพื่อเริ่ม');
+    [...biz.mats].sort((a, b) => a.name.localeCompare(b.name, 'th')).forEach((m) => {
+      const s = st[m.id]; const v = Math.max(0, s.q) * s.avg; val += v; const low = m.low != null && s.q <= m.low; if (low) lows.push(m.name || 'ไม่มีชื่อ');
+      const tr = el('tr'); tr.append(el('td', 'l', m.name || 'ไม่มีชื่อ'), el('td', low ? 'neg' : null, `${nf(s.q)} ${unitOf(m)}`), el('td', null, s.avg ? b2(s.avg) : '–'), el('td', null, baht(v)), el('td', null, m.low != null ? `${nf(m.low)} ${unitOf(m)}` : '–'));
+      const c = el('td'); c.style.whiteSpace = 'nowrap';
+      const buy = el('button', 'btn-line sm', 'ซื้อเข้า'); buy.type = 'button'; buy.addEventListener('click', () => { mvSet('buy'); $('mv-mat').value = m.id; mvLabels(); $('mv-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('mv-q').focus(), 300); });
+      c.append(buy, xBtn('แก้ไขวัตถุดิบ', () => mtOpen(m), 'edit', '✎'), xBtn('ลบวัตถุดิบ', () => {
+        if (!confirm(`ลบวัตถุดิบ "${m.name || 'ไม่มีชื่อ'}" และประวัติซื้อ ใช้ นับ ของวัตถุดิบนี้? (รายจ่ายที่ลงบัญชีไว้แล้วยังอยู่)`)) return;
+        biz.mats = biz.mats.filter((x) => x !== m); biz.mmoves = biz.mmoves.filter((v) => v.mat !== m.id); save(); drawMats(); reProd();
+      }));
+      tr.append(c); tb.append(tr);
+    });
+    const g = $('mt-grid'); g.replaceChildren();
+    tile(g, 'มูลค่าวัตถุดิบคงเหลือ', baht(val), 'คิดจากต้นทุนเฉลี่ย');
+    tile(g, 'ซื้อวัตถุดิบเดือนนี้', baht(buyM), ymTH(cur));
+    tile(g, 'ใกล้หมด', `${lows.length} รายการ`, lows.slice(0, 3).join(', '), lows.length ? 'neg' : '');
+    const mk = biz.products.map((p) => ({ p, n: canMake(p, st) })).filter((x) => x.n != null).sort((a, b) => a.n - b.n);
+    tile(g, 'ทำสินค้าได้อีก', mk.length ? `${mk[0].n} ชิ้น` : '–', mk.length ? `${mk[0].p.name || 'ไม่มีชื่อ'} (ตัวที่ทำได้น้อยสุด)` : 'ผูกวัตถุดิบในหน้าต้นทุนต่อชิ้นก่อน');
+    fillSel('mv-mat', biz.mats, (m) => `${m.name || 'ไม่มีชื่อ'} (เหลือ ${nf(st[m.id].q)} ${unitOf(m)})`);
+    fillSel('mv-prod', biz.products, (p) => p.name || 'ไม่มีชื่อ');
+    const lt = $('mv-list').tBodies[0]; lt.replaceChildren();
+    const mv = [...biz.mmoves].sort(mvOrd).reverse().slice(0, 30);
+    if (!mv.length) emptyRow(lt, 6, 'ยังไม่มีการจดของเข้า-ออก');
+    const TL = { buy: 'ซื้อเข้า', use: 'ใช้ไป', count: 'นับจริง', make: 'ผลิตสินค้า' };
+    mv.forEach((v) => {
+      const m = biz.mats.find((x) => x.id === v.mat), p = biz.products.find((x) => x.id === v.prod);
+      const what = v.t === 'make' ? `${p ? p.name || 'สินค้า' : 'สินค้าที่ลบแล้ว'}${v.use && v.use.length ? ` (ใช้วัตถุดิบ ${v.use.length} อย่าง)` : ''}` : m ? m.name || 'ไม่มีชื่อ' : 'วัตถุดิบที่ลบแล้ว';
+      const tr = el('tr'); tr.append(el('td', 'l', dTH(v.date)), el('td', 'l', TL[v.t]), el('td', 'l', what + (v.note ? ' · ' + v.note : '')),
+        el('td', null, `${v.t === 'use' ? '−' : v.t === 'buy' || v.t === 'make' ? '+' : '='}${nf(v.q)} ${v.t === 'make' ? 'ชิ้น' : unitOf(m)}`), el('td', null, v.amt ? b2(v.amt) : ''));
+      const c = el('td'); c.append(xBtn('ลบรายการนี้', () => {
+        if (!confirm(`ลบ "${TL[v.t]} ${what}"?${v.ent ? ' รายจ่ายที่ลงบัญชีไว้จะถูกลบด้วย' : ''}`)) return;
+        if (v.ent) biz.entries = biz.entries.filter((e) => e.id !== v.ent);
+        biz.mmoves = biz.mmoves.filter((x) => x !== v); save(); render(); reProd();
+      })); tr.append(c); lt.append(tr);
+    });
+    mvLabels();
+  };
+  const mtOpen = (m) => {
+    mtEdit = m ? m.id : null; $('mt-ed').hidden = false; $('mt-q0-l').hidden = !!m; $('mt-hint').textContent = '';
+    $('mt-name').value = m ? m.name : ''; $('mt-unit').value = m ? m.unit : ''; $('mt-cost').value = m ? m.cost : ''; $('mt-low').value = m && m.low != null ? m.low : ''; $('mt-q0').value = '';
+    $('mt-name').focus();
+  };
+  $('mt-add').addEventListener('click', () => mtOpen(null));
+  $('mt-cancel').addEventListener('click', () => { $('mt-ed').hidden = true; mtEdit = null; });
+  $('mt-save').addEventListener('click', () => {
+    const name = $('mt-name').value.trim(); if (!name) { $('mt-hint').textContent = 'ใส่ชื่อวัตถุดิบก่อน'; return; }
+    if (biz.mats.some((m) => m.id !== mtEdit && nm(m.name) === nm(name))) { $('mt-hint').textContent = 'มีวัตถุดิบชื่อนี้แล้ว'; return; }
+    const low = $('mt-low').value, rec = { id: mtEdit || newId(), name, unit: $('mt-unit').value.trim(), cost: $('mt-cost').value, ...(low !== '' ? { low } : {}) };
+    const m = clean({ mats: [rec] }).mats[0];
+    if (mtEdit) biz.mats = biz.mats.map((x) => (x.id === mtEdit ? m : x)); else { biz.mats.push(m); if ($('mt-q0').value !== '') biz.mmoves.push({ id: newId(), date: today(), t: 'count', mat: m.id, q: +$('mt-q0').value || 0, ts: Date.now(), note: 'ยอดตั้งต้น' }); }
+    $('mt-ed').hidden = true; mtEdit = null; save(); drawMats(); reProd();
+  });
+
+  const MVL = { buy: 'จำนวนที่ซื้อ', use: 'จำนวนที่ใช้ไปหรือเสียหาย', count: 'นับได้จริง', make: 'ผลิตกี่ชิ้น' };
+  const mvSet = (k) => { mvKind = k; setSeg('mv-kind', k); document.querySelectorAll('#mv-form .mv-m').forEach((l) => { l.hidden = k === 'make'; }); document.querySelectorAll('#mv-form .mv-p').forEach((l) => { l.hidden = k !== 'make'; }); document.querySelectorAll('#mv-form .mv-b').forEach((l) => { l.hidden = k !== 'buy'; }); mvLabels(); };
+  function mvLabels() {
+    const m = biz.mats.find((x) => x.id === $('mv-mat').value); $('mv-ql').textContent = MVL[mvKind] + (mvKind === 'make' ? '' : m ? ` (${unitOf(m)})` : '');
+    const pre = $('mv-pre'); pre.replaceChildren(); const q = Number($('mv-q').value) || 0; const st = matState();
+    if (mvKind === 'make') {
+      const p = biz.products.find((x) => x.id === $('mv-prod').value); if (!p) { if (!biz.products.length) pre.textContent = 'ยังไม่มีสินค้า เพิ่มสินค้าและสูตรวัตถุดิบในส่วนต้นทุนต่อชิ้นด้านล่างก่อน'; return; }
+      const r = recipe(p); if (!r.length) { pre.textContent = 'สินค้านี้ยังไม่ได้ผูกกับวัตถุดิบ ไปที่ต้นทุนต่อชิ้นด้านล่าง แล้วเลือก "ตัดสต็อก" ในแต่ละแถว (หรือตั้งชื่อแถวให้ตรงกับชื่อวัตถุดิบ) ตอนนี้จะเพิ่มแค่จำนวนสินค้า'; return; }
+      pre.append(`ทำได้อีกสูงสุด ${canMake(p, st)} ชิ้น · ${q > 0 ? `ผลิต ${nf(q)} ชิ้น ใช้ ` : 'ต่อชิ้นใช้ '}`);
+      r.forEach((x, i) => { const need = x.q * (q || 1), have = st[x.m.id].q; const sp = el('span', q > 0 && need > have + 1e-9 ? 'neg' : null, `${x.m.name} ${nf(need)} ${unitOf(x.m)}${q > 0 ? ` (มี ${nf(have)})` : ''}`); pre.append(i ? ', ' : '', sp); });
+    } else if (mvKind === 'buy') { const a = Number($('mv-amt').value) || 0; if (q > 0 && a > 0) pre.textContent = `ตกหน่วยละ ${b2(a / q)}`; }
+    else if (mvKind === 'count' && m && $('mv-q').value !== '') { const d = q - st[m.id].q; pre.textContent = `ระบบคิดว่ามี ${nf(st[m.id].q)} ${unitOf(m)}${Math.abs(d) > 1e-9 ? ` · ต่างกัน ${d > 0 ? '+' : ''}${nf(d)} ระบบจะใช้ยอดที่นับได้` : ' · ตรงกัน'}`; }
+  }
+  document.querySelectorAll('#mv-kind button').forEach((b) => b.addEventListener('click', () => mvSet(b.dataset.v)));
+  ['mv-mat', 'mv-prod', 'mv-q', 'mv-amt'].forEach((id) => { $(id).addEventListener('input', mvLabels); $(id).addEventListener('change', mvLabels); });
+  $('mv-date').value = today();
+  $('mv-save').addEventListener('click', () => {
+    const hm = (t, e) => { $('mv-hint').textContent = t; $('mv-hint').className = e ? 'pf-err' : 'pf-hint'; };
+    const qs = $('mv-q').value, q = Number(qs), date = $('mv-date').value || today(), note = $('mv-note').value.trim().slice(0, 120);
+    if (qs === '' || !(q >= 0) || (mvKind !== 'count' && !(q > 0))) return hm('ใส่จำนวนก่อน', true);
+    const v = { id: newId(), date, t: mvKind, q, ts: Date.now(), note };
+    if (mvKind === 'make') {
+      const p = biz.products.find((x) => x.id === $('mv-prod').value); if (!p) return hm('เลือกสินค้าก่อน', true);
+      const r = recipe(p), st = matState();
+      if (!r.length && !confirm('สินค้านี้ยังไม่ได้ผูกวัตถุดิบ จะเพิ่มแค่จำนวนสินค้าในสต็อก ไม่ตัดวัตถุดิบ ต่อไหม?')) return;
+      const short = r.filter((x) => x.q * q > st[x.m.id].q + 1e-9).map((x) => x.m.name);
+      if (short.length && !confirm(`วัตถุดิบไม่พอตามที่จดไว้: ${short.join(', ')} ยอดจะติดลบ บันทึกต่อไหม? (ถ้าจริงๆ มีของ ให้จด "นับจริง" ทีหลัง)`)) return;
+      v.prod = p.id; v.use = r.map((x) => ({ mat: x.m.id, q: Math.round(x.q * q * 1e4) / 1e4 }));
+    } else {
+      const m = biz.mats.find((x) => x.id === $('mv-mat').value); if (!m) return hm(biz.mats.length ? 'เลือกวัตถุดิบก่อน' : 'เพิ่มวัตถุดิบก่อน', true);
+      v.mat = m.id;
+      if (mvKind === 'buy') { const a = Number($('mv-amt').value) || 0; if (a > 0) v.amt = a; if (a > 0 && $('mv-exp').checked) { const e = { id: newId(), date, kind: 'out', amount: a, cat: 'วัตถุดิบ/ต้นทุนสินค้า', note: `ซื้อ ${m.name} ${nf(q)} ${unitOf(m)}${note ? ' · ' + note : ''}`.slice(0, 120), doc: true, at: today(), ref: 'mv:' + v.id }; biz.entries.push(e); v.ent = e.id; } }
+    }
+    biz.mmoves.push(v); save(); ['mv-q', 'mv-amt', 'mv-note'].forEach((id) => { $(id).value = ''; });
+    hm(mvKind === 'make' ? 'บันทึกแล้ว เพิ่มสต็อกสินค้าและตัดวัตถุดิบให้แล้ว' : v.ent ? 'บันทึกแล้ว และลงรายจ่ายในบัญชีแล้ว' : 'บันทึกแล้ว'); render(); reProd();
+  });
+
+  /* ---------- online orders: channel fees, status flow, books gross sale + fee + shipping when money arrives ---------- */
+  const DEFCH = [['shp', 'Shopee'], ['lzd', 'Lazada'], ['tts', 'TikTok Shop'], ['fb', 'Facebook / LINE'], ['off', 'หน้าร้าน / ตลาด']];
+  const chans = () => (biz.chans.length ? biz.chans : DEFCH.map(([id, name]) => ({ id, name, pct: '', fix: '' })));
+  const chOf = (id) => chans().find((c) => c.id === id) || { id, name: id ? 'ช่องทางที่ลบแล้ว' : 'ไม่ระบุ', pct: '', fix: '' };
+  const OST = { new: 'รอแพ็ก', packed: 'แพ็กแล้ว รอส่ง', shipped: 'ส่งแล้ว รอเงินเข้า', done: 'เงินเข้าแล้ว', cancel: 'ยกเลิก', ret: 'คืนสินค้า' };
+  const NEXT = { new: ['packed', 'แพ็กแล้ว'], packed: ['shipped', 'ส่งแล้ว'], shipped: ['done', 'เงินเข้าแล้ว'] };
+  const live = (o) => o.st !== 'cancel' && o.st !== 'ret';
+  const itName = (it) => { const p = it.prod && biz.products.find((x) => x.id === it.prod); return p ? p.name || 'สินค้า' : it.name || 'สินค้า'; };
+  const oCalc = (o) => {
+    const goods = o.items.reduce((a, it) => a + (Number(it.q) || 0) * (Number(it.price) || 0), 0);
+    const paid = Math.max(0, goods + (Number(o.ship) || 0) - (Number(o.disc) || 0));
+    const c = chOf(o.ch); const feeAuto = paid > 0 ? paid * (Number(c.pct) || 0) / 100 + (Number(c.fix) || 0) : 0;
+    const fee = o.fee === '' || o.fee == null ? feeAuto : Number(o.fee) || 0; const shipCost = Number(o.shipCost) || 0; const net = paid - fee - shipCost;
+    const cogs = o.items.reduce((a, it) => { const p = it.prod && biz.products.find((x) => x.id === it.prod); return a + (Number(it.q) || 0) * (p ? prodCalc(p).cost : 0); }, 0);
+    return { goods, paid, fee, feeAuto, shipCost, net, cogs, profit: net - cogs, n: o.items.reduce((a, it) => a + (Number(it.q) || 0), 0) };
+  };
+  const unbook = (o) => { if (o.ents && o.ents.length) { const s = new Set(o.ents); biz.entries = biz.entries.filter((e) => !s.has(e.id)); } o.ents = []; };
+  const book = (o) => {
+    unbook(o); if (o.st !== 'done') return;
+    const c = oCalc(o), tag = `${chOf(o.ch).name}${o.no ? ' #' + o.no : ''}`, d = o.paidOn || o.date;
+    const mk = (kind, amount, cat, note) => { amount = Math.round(amount * 100) / 100; if (!(amount > 0)) return; const e = { id: newId(), date: d, kind, amount, cat, note: note.slice(0, 120), at: today(), ref: 'od:' + o.id, ...(kind === 'out' ? { doc: true } : {}) }; biz.entries.push(e); o.ents.push(e.id); };
+    mk('in', c.paid, 'ยอดขาย', `ออร์เดอร์ ${tag}${o.cust ? ' ' + o.cust : ''}`);
+    mk('out', c.fee, 'ค่าธรรมเนียมแพลตฟอร์ม', `ค่าธรรมเนียม ${tag}`);
+    mk('out', c.shipCost, 'ค่าแพ็กและค่าส่ง', `ค่าส่ง ${tag}`);
+  };
+  const setSt = (o, st) => { const was = o.st; o.st = st; if (st === 'done' && was !== 'done') o.paidOn = today(); if (st !== 'done') delete o.paidOn; book(o); };
+
+  let odDraft = null, odFilter = 'todo';
+  const OF = [['od-no', 'no'], ['od-date', 'date'], ['od-cust', 'cust'], ['od-ship', 'ship'], ['od-disc', 'disc'], ['od-scost', 'shipCost'], ['od-fee', 'fee'], ['od-track', 'track'], ['od-note', 'note'], ['od-st', 'st']];
+  $('od-st').replaceChildren(...Object.entries(OST).map(([k, v]) => new Option(v, k)));
+  const odOpen = (o) => {
+    const ch0 = (() => { try { return localStorage.getItem('vg-odch'); } catch (e) { return null; } })();
+    odDraft = o ? JSON.parse(JSON.stringify(o)) : { id: newId(), date: today(), ch: chans().some((c) => c.id === ch0) ? ch0 : chans()[0].id, no: '', cust: '', items: [{ prod: '', name: '', q: 1, price: '' }], ship: '', disc: '', shipCost: '', fee: '', track: '', st: 'new', note: '', ents: [] };
+    odDraft.isNew = !o; OF.forEach(([id, k]) => { $(id).value = odDraft[k] ?? ''; });
+    $('od-ed').hidden = false; $('od-hint').textContent = ''; drawOdCh(); drawOdRows(); odSum(); $('od-ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const odClose = () => { odDraft = null; $('od-ed').hidden = true; };
+  OF.forEach(([id, k]) => { const f = () => { if (odDraft) { odDraft[k] = $(id).value; odSum(); } }; $(id).addEventListener('input', f); $(id).addEventListener('change', f); });
+  const drawOdCh = () => {
+    const box = $('od-ch'); box.replaceChildren();
+    chans().forEach((c) => { const b = el('button', null, c.name || 'ไม่มีชื่อ'); b.type = 'button'; b.setAttribute('aria-pressed', String(odDraft && odDraft.ch === c.id)); b.addEventListener('click', () => { odDraft.ch = c.id; drawOdCh(); odSum(); }); box.append(b); });
+  };
+  const drawOdRows = () => {
+    const tb = $('od-rows'); tb.replaceChildren();
+    odDraft.items.forEach((it, i) => {
+      const tr = el('tr'); const c1 = el('td', 'l'); const sel = el('select', 'inp'); sel.setAttribute('aria-label', 'สินค้า');
+      sel.append(new Option('พิมพ์ชื่อเอง', '')); biz.products.forEach((p) => sel.append(new Option(p.name || 'ไม่มีชื่อ', p.id))); sel.value = it.prod || '';
+      const nameI = el('input', 'inp'); nameI.placeholder = 'ชื่อสินค้า'; nameI.value = it.name || ''; nameI.hidden = !!it.prod; nameI.style.marginTop = '6px';
+      sel.addEventListener('change', () => { it.prod = sel.value; if (it.prod) { const p = biz.products.find((x) => x.id === it.prod); it.name = ''; if (p && p.price !== '' && p.price != null) it.price = p.price; } drawOdRows(); odSum(); });
+      nameI.addEventListener('input', () => { it.name = nameI.value; });
+      c1.append(sel, nameI);
+      const num = (v, f, w) => { const x = el('input', 'inp sm ' + w); x.type = 'number'; x.step = 'any'; x.min = 0; x.inputMode = 'decimal'; x.value = v ?? ''; x.addEventListener('input', () => { f(x.value); tot.textContent = b2((Number(it.q) || 0) * (Number(it.price) || 0)); odSum(); }); return x; };
+      const tot = el('td', null, b2((Number(it.q) || 0) * (Number(it.price) || 0)));
+      const q = el('td'); q.append(num(it.q, (v) => { it.q = v; }, 'od-q')); const pr = el('td'); pr.append(num(it.price, (v) => { it.price = v; }, 'od-p'));
+      const rm = el('td'); if (odDraft.items.length > 1) rm.append(xBtn('ลบแถว', () => { odDraft.items.splice(i, 1); drawOdRows(); odSum(); }));
+      tr.append(c1, q, pr, tot, rm); tb.append(tr);
+    });
+  };
+  $('od-addrow').addEventListener('click', () => { if (!odDraft) return; odDraft.items.push({ prod: '', name: '', q: 1, price: '' }); drawOdRows(); });
+  const odSum = () => {
+    if (!odDraft) return; const c = oCalc(odDraft), ch = chOf(odDraft.ch); const box = $('od-sum'); box.replaceChildren();
+    $('od-fee').placeholder = `อัตโนมัติ ${nf(c.feeAuto)}`;
+    const it = (k, v, cls) => { const s = el('span'); s.append(k + ' '); const b = el('b', cls || null, v); s.append(b); box.append(s); };
+    it('ลูกค้าจ่าย', b2(c.paid)); it('ค่าธรรมเนียม', b2(c.fee)); it('ค่าส่งร้าน', b2(c.shipCost)); it('เงินเข้าร้าน', b2(c.net)); it('ต้นทุนสินค้า', b2(c.cogs));
+    it('กำไร', `${b2(c.profit)}${c.paid ? ` (${pc(c.profit / c.paid)})` : ''}`, c.profit < 0 ? 'neg' : 'pos');
+    if (!(Number(ch.pct) || Number(ch.fix)) && (odDraft.fee === '' || odDraft.fee == null) && ch.id !== 'off') box.append(el('span', 'pf-hint', `ยังไม่ได้ตั้ง % ค่าธรรมเนียมของ ${ch.name} (ตั้งได้ที่ด้านล่างหน้านี้) หรือใส่ค่าธรรมเนียมจริงในช่องด้านบน`));
+  };
+  $('od-new').addEventListener('click', () => odOpen(null));
+  $('od-cancel').addEventListener('click', odClose);
+  $('od-save').addEventListener('click', () => {
+    const d = odDraft; if (!d) return; const h = (t) => { $('od-hint').textContent = t; $('od-hint').className = 'pf-err'; };
+    d.items = d.items.filter((it) => it.prod || String(it.name || '').trim());
+    if (!d.items.length) { d.items.push({ prod: '', name: '', q: 1, price: '' }); drawOdRows(); return h('เลือกหรือพิมพ์สินค้าอย่างน้อย 1 อย่าง'); }
+    if (d.items.some((it) => !(Number(it.q) > 0))) return h('ใส่จำนวนสินค้าให้ครบ');
+    if (!d.date) return h('เลือกวันที่');
+    const prev = biz.orders.find((x) => x.id === d.id); const o = clean({ orders: [{ ...d, st: prev ? prev.st : 'new', paidOn: prev && prev.paidOn, ents: prev ? prev.ents : [] }] }).orders[0];
+    setSt(o, d.st);
+    if (prev) biz.orders = biz.orders.map((x) => (x.id === o.id ? o : x)); else biz.orders.push(o);
+    try { localStorage.setItem('vg-odch', o.ch); } catch (e) { /* ok */ }
+    odClose(); save(); if (ymOf(o.date) !== ym && d.isNew) ym = ymOf(o.date); render(); reProd();
+  });
+
+  const drawOrders = () => {
+    const mo = biz.orders.filter((o) => ymOf(o.date) === ym && live(o)); const cs = mo.map(oCalc); const S = (k) => cs.reduce((a, c) => a + c[k], 0);
+    const paid = S('paid'), cost = S('fee') + S('shipCost'), prof = S('profit');
+    const g = $('od-grid'); g.replaceChildren();
+    tile(g, 'ออร์เดอร์เดือนนี้', `${mo.length}`, `${nf(S('n'))} ชิ้น · ${ymTH(ym)}`);
+    tile(g, 'ลูกค้าจ่าย', baht(paid), mo.length ? `เฉลี่ย ${b2(paid / mo.length)} ต่อออร์เดอร์` : '');
+    tile(g, 'ค่าธรรมเนียม + ค่าส่ง', baht(cost), paid ? `${pc(cost / paid)} ของยอดขาย` : '');
+    tile(g, 'กำไรหลังต้นทุนสินค้า', baht(prof), paid ? `อัตรากำไร ${pc(prof / paid)}` : '', prof < 0 ? 'neg' : prof > 0 ? 'pos' : '');
+    const todo = biz.orders.filter((o) => o.st === 'new' || o.st === 'packed').length;
+    document.querySelector('#od-filter button[data-v=todo]').textContent = todo ? `ต้องทำ (${todo})` : 'ต้องทำ';
+    const pick = { todo: (o) => o.st === 'new' || o.st === 'packed', ship: (o) => o.st === 'shipped', all: (o) => ymOf(o.date) === ym, x: (o) => ymOf(o.date) === ym && !live(o) }[odFilter];
+    const rows = biz.orders.filter(pick).sort((a, b) => (odFilter === 'todo' || odFilter === 'ship' ? 1 : -1) * (a.date + a.id).localeCompare(b.date + b.id));
+    const tb = $('od-list').tBodies[0]; tb.replaceChildren();
+    if (!rows.length) emptyRow(tb, 8, { todo: 'ไม่มีออร์เดอร์ที่ต้องแพ็กหรือส่ง', ship: 'ไม่มีออร์เดอร์ที่รอเงินเข้า', all: 'ยังไม่มีออร์เดอร์ในเดือนนี้', x: 'ไม่มีออร์เดอร์ที่ยกเลิกหรือคืนในเดือนนี้' }[odFilter]);
+    rows.forEach((o) => {
+      const c = oCalc(o); const tr = el('tr', odDraft && odDraft.id === o.id ? 'editing' : null);
+      const noC = el('td', 'l', o.no ? '#' + o.no : '–'); if (o.cust || o.track) noC.append(el('small', 'sub', [o.cust, o.track ? 'พัสดุ ' + o.track : ''].filter(Boolean).join(' · ')));
+      const its = o.items.map((it) => `${itName(it)} ×${nf(Number(it.q) || 0)}`).join(', ');
+      const stC = el('td', 'l od-st'); stC.append(el('span', o.st === 'done' ? 'pos' : !live(o) ? 'muted' : null, OST[o.st]));
+      if (NEXT[o.st]) { const nb = el('button', 'btn-line sm', NEXT[o.st][1]); nb.type = 'button'; nb.addEventListener('click', () => { setSt(o, NEXT[o.st][0]); save(); render(); reProd(); }); stC.append(nb); }
+      const act = el('td'); act.style.whiteSpace = 'nowrap';
+      act.append(xBtn('แก้ไขออร์เดอร์', () => odOpen(o), 'edit', '✎'), xBtn('ลบออร์เดอร์', () => {
+        if (!confirm(`ลบออร์เดอร์ ${o.no ? '#' + o.no : ''} (${chOf(o.ch).name})?${o.ents && o.ents.length ? ' รายการที่ลงบัญชีไว้จะถูกลบด้วย' : ''}`)) return;
+        unbook(o); biz.orders = biz.orders.filter((x) => x !== o); if (odDraft && odDraft.id === o.id) odClose(); save(); render(); reProd();
+      }));
+      tr.append(el('td', 'l', dTH(o.date)), el('td', 'l', chOf(o.ch).name), noC, el('td', 'l', its.length > 60 ? its.slice(0, 58) + '…' : its), el('td', null, b2(c.paid)), el('td', live(o) ? (c.profit < 0 ? 'neg' : 'pos') : null, live(o) ? b2(c.profit) : '–'), stC, act);
+      tb.append(tr);
+    });
+    /* by channel */
+    const by = {}; mo.forEach((o, i) => { const k = o.ch; by[k] = by[k] || { n: 0, paid: 0, cost: 0, prof: 0 }; by[k].n++; by[k].paid += cs[i].paid; by[k].cost += cs[i].fee + cs[i].shipCost; by[k].prof += cs[i].profit; });
+    const bt = $('od-bych').tBodies[0]; bt.replaceChildren(); const bl = Object.entries(by).sort((a, b) => b[1].prof - a[1].prof);
+    if (!bl.length) emptyRow(bt, 6, 'ยังไม่มีออร์เดอร์ในเดือนนี้');
+    bl.forEach(([k, v]) => { const tr = el('tr'); tr.append(el('td', 'l', chOf(k).name), el('td', null, String(v.n)), el('td', null, b2(v.paid)), el('td', null, `${b2(v.cost)}${v.paid ? ' (' + pc(v.cost / v.paid) + ')' : ''}`), el('td', v.prof < 0 ? 'neg' : 'pos', b2(v.prof)), el('td', null, b2(v.prof / v.n))); bt.append(tr); });
+    /* best sellers by quantity */
+    const best = $('od-best'); best.replaceChildren(); const sq = {};
+    mo.forEach((o) => { const c = oCalc(o); const share = c.goods ? (c.net) / c.goods : 0; o.items.forEach((it) => { const k = it.prod || 'n:' + nm(it.name); const p = it.prod && biz.products.find((x) => x.id === it.prod); sq[k] = sq[k] || { name: itName(it), q: 0, prof: 0 }; const q = Number(it.q) || 0; sq[k].q += q; sq[k].prof += q * (Number(it.price) || 0) * share - q * (p ? prodCalc(p).cost : 0); }); });
+    const top = Object.values(sq).sort((a, b) => b.q - a.q).slice(0, 5);
+    if (top.length) { best.append(el('h4', 'b-h4', 'สินค้าขายดีเดือนนี้ (ผ่านออร์เดอร์)')); top.forEach((x, i) => best.append(el('div', 'pf-hint', `${i + 1}. ${x.name} ${nf(x.q)} ชิ้น · กำไรโดยประมาณ ${b2(x.prof)}`))); }
+    /* goal */
+    if (document.activeElement !== $('od-goal')) $('od-goal').value = biz.goal ?? '';
+    const gh = $('od-goal-h'); const goal = Number(biz.goal) || 0;
+    if (!goal) gh.textContent = 'ใส่เป้ากำไรต่อเดือน ระบบจะบอกว่าต้องขายอีกกี่ออร์เดอร์';
+    else {
+      let base = mo, bc = cs; if (mo.length < 3) { const from = ymShift(ym, -3); base = biz.orders.filter((o) => live(o) && ymOf(o.date) >= from && ymOf(o.date) <= ym); bc = base.map(oCalc); }
+      const avg = base.length ? bc.reduce((a, c) => a + c.profit, 0) / base.length : 0; const left = goal - prof;
+      gh.textContent = `เดือนนี้กำไร ${baht(prof)} จากเป้า ${baht(goal)} (${pc(prof / goal)})` + (left <= 0 ? ' · ถึงเป้าแล้ว' : avg > 0 ? ` · กำไรเฉลี่ย ${b2(avg)} ต่อออร์เดอร์ ต้องขายอีกประมาณ ${Math.ceil(left / avg)} ออร์เดอร์` : ' · ยังไม่มีออร์เดอร์ที่มีกำไรพอให้คำนวณ');
+    }
+    if (!document.activeElement || !document.activeElement.closest('#od-chs')) drawChans();
+  };
+  $('od-goal').addEventListener('input', () => { biz.goal = $('od-goal').value === '' ? '' : +$('od-goal').value; clearTimeout(pt); pt = setTimeout(() => { save(); drawOrders(); }, 600); });
+  document.querySelectorAll('#od-filter button').forEach((b) => b.addEventListener('click', () => { odFilter = b.dataset.v; setSeg('od-filter', odFilter); drawOrders(); }));
+  const ownChans = () => { if (!biz.chans.length) biz.chans = chans().map((c) => ({ ...c })); return biz.chans; };
+  const drawChans = () => {
+    const box = $('od-chs'); box.replaceChildren();
+    chans().forEach((c, i) => {
+      const r = el('div', 'od-ch'); const L = (t, inp) => { const l = el('label', 'mini'); l.append(t, inp); return l; };
+      const upd = (k, v) => { ownChans()[i][k] = v; clearTimeout(pt); pt = setTimeout(() => { save(); }, 600); };
+      const nI = el('input', 'inp'); nI.value = c.name; nI.addEventListener('input', () => upd('name', nI.value.slice(0, 30)));
+      const pI = el('input', 'inp'); pI.type = 'number'; pI.step = 'any'; pI.min = 0; pI.inputMode = 'decimal'; pI.value = c.pct; pI.placeholder = '0'; pI.addEventListener('input', () => upd('pct', pI.value === '' ? '' : +pI.value));
+      const fI = el('input', 'inp'); fI.type = 'number'; fI.step = 'any'; fI.min = 0; fI.inputMode = 'decimal'; fI.value = c.fix; fI.placeholder = '0'; fI.addEventListener('input', () => upd('fix', fI.value === '' ? '' : +fI.value));
+      const used = biz.orders.some((o) => o.ch === c.id);
+      r.append(L('ช่องทาง', nI), L('หัก % ของยอด', pI), L('บาทต่อออร์เดอร์', fI), used ? el('span') : xBtn('ลบช่องทาง', () => { biz.chans = ownChans().filter((x) => x.id !== c.id); save(); drawChans(); }));
+      box.append(r);
+    });
+  };
+  $('od-chadd').addEventListener('click', () => { ownChans().push({ id: newId(), name: 'ช่องทางใหม่', pct: '', fix: '' }); save(); drawChans(); const ins = $('od-chs').querySelectorAll('.od-ch input'); if (ins.length) ins[ins.length - 3].select(); });
+
+  const render = () => { if (!shown) return; drawStrip(); drawChart(); drawCats(); drawTx(); fillProdSelect(); drawTax(); drawDocs(); drawOrders(); drawMats(); };
   document.addEventListener('vg:view', (e) => { shown = e.detail === 'biz'; if (shown) { render(); drawProducts(); drawChips(); } });
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (shown) drawChart(); }, 200); });
   const summary = () => {
     const m = ymOf(today()), y = m.slice(0, 4); const s = monthSum(m); const Y = yearSums(y);
     const v = eff(y, dedAll[y] || {}); const A = taxWith(Y.inc, Y.inc * 0.6, v), B = taxWith(Y.inc, Y.outDoc, v);
     let r12 = 0; biz.entries.forEach((e) => { if (e.kind === 'in' && ymOf(e.date) > ymShift(m, -12) && ymOf(e.date) <= m) r12 += e.amount; });
-    return { n: biz.entries.length, ...s, monthTH: ymTH(m), yi: Y.inc, yp: Y.inc - Y.out, tax: Math.min(A.tax, B.tax), method: B.tax < A.tax ? 'หักค่าใช้จ่ายตามจริง' : 'หักค่าใช้จ่ายเหมา 60%', vat: r12 / 1800000, low: lowStock().map((x) => ({ name: x.p.name || 'ไม่มีชื่อ', n: x.n })), unpaid: (biz.invoices || []).filter((d) => d.type === 'inv' && d.status !== 'paid').map((d) => ({ no: d.no, cust: d.cust, total: docTotal(d).total })) };
+    return { n: biz.entries.length, ...s, monthTH: ymTH(m), yi: Y.inc, yp: Y.inc - Y.out, tax: Math.min(A.tax, B.tax), method: B.tax < A.tax ? 'หักค่าใช้จ่ายตามจริง' : 'หักค่าใช้จ่ายเหมา 60%', vat: r12 / 1800000, low: lowStock().map((x) => ({ name: x.p.name || 'ไม่มีชื่อ', n: x.n })), unpaid: (biz.invoices || []).filter((d) => d.type === 'inv' && d.status !== 'paid').map((d) => ({ no: d.no, cust: d.cust, total: docTotal(d).total })),
+      todo: biz.orders.filter((o) => o.st === 'new' || o.st === 'packed').length, mlow: (() => { const st = matState(); return biz.mats.filter((m) => m.low != null && st[m.id].q <= m.low).map((m) => ({ name: m.name || 'ไม่มีชื่อ', n: Math.round(st[m.id].q * 100) / 100, u: m.unit || '' })); })() };
   };
   window.VGBiz = { get: () => biz, summary, replace: (d) => { document.dispatchEvent(new Event('vg:data')); biz = clean(d); keep(); if (editId && !biz.entries.some((e) => e.id === editId)) endEdit(); if (shown) { render(); if (!document.activeElement || !document.activeElement.closest('#p-list')) drawProducts(); } } };
   setKind('in'); $('b-date').value = today();
@@ -4411,7 +4803,7 @@ dash.calc('sectors', {
       ['xoi', 'ทอง OI', 'scan', [['boi'], ['boisd', 'กรอบ SD รายวัน', 'SD0 ±1 ±2 ของวันนี้ และแผนเข้า เพิ่มไม้ ปิด', true], ['boilearn', 'วิธีอ่านและผลทดสอบ', 'แต่ละแบบของราคากับ OI หมายถึงอะไร ทดสอบแล้วได้เท่าไร', false]]],
       ['plan', 'แผน DCA', 'port', [['hold'], ['cal', 'ปฏิทินหุ้นของฉัน', 'วันประกาศงบและวันขึ้นเครื่องหมาย XD', false], ['grow', 'การเติบโตและเป้าหมาย', 'พอร์ตโตแค่ไหน เทียบกับซื้อ S&P 500', false]]],
       ['log', 'บันทึก', 'port', [['add']]]],
-    biz: [['main', 'สรุปและจด', 'biz', [['sum'], ['add']]], ['docs', 'เอกสารและสต็อก', 'biz', [['inv'], ['prod']]], ['tax', 'ภาษี', 'biz', [['tax']]]],
+    biz: [['main', 'สรุปและจด', 'biz', [['sum'], ['add']]], ['shop', 'ขายออนไลน์', 'biz', [['ord']]], ['stock', 'สต็อกและต้นทุน', 'biz', [['mat'], ['prod']]], ['docs', 'เอกสาร', 'biz', [['inv']]], ['tax', 'ภาษี', 'biz', [['tax']]]],
   };
   /* invest has many pages: a first row of 4 groups, then the pages of the chosen group */
   const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp', 'xoi']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
@@ -5355,6 +5747,8 @@ dash.calc('sectors', {
     else {
       bz.append(el('div', 'hbig ' + (B.p >= 0 ? 'pos' : 'neg'), baht(B.p)), el('div', 'hsub', `กำไรสุทธิ ${B.monthTH}` + (B.i ? ` · อัตรากำไร ${pc(B.p / B.i)}` : '')));
       if (B.low && B.low.length) bz.append(el('div', 'hsub neg', 'ใกล้หมด: ' + B.low.map((x) => `${x.name} (${x.n})`).join(', ')));
+      if (B.mlow && B.mlow.length) bz.append(el('div', 'hsub neg', 'วัตถุดิบใกล้หมด: ' + B.mlow.map((x) => `${x.name} (${x.n}${x.u ? ' ' + x.u : ''})`).join(', ')));
+      if (B.todo) bz.append(el('div', 'hsub', `ออร์เดอร์รอแพ็ก/รอส่ง ${B.todo} รายการ`));
       if (B.unpaid && B.unpaid.length) bz.append(el('div', 'hsub', `ใบแจ้งหนี้รอชำระ ${B.unpaid.length} ใบ รวม ${baht(B.unpaid.reduce((a, x) => a + x.total, 0))}`));
       const mini = el('div', 'hmini'); [['รายรับ', B.i], ['รายจ่าย', B.o], ['กำไรทั้งปี', B.yp]].map(([k, x]) => [k, (x < 0 ? '-฿' : '฿') + Math.round(Math.abs(x)).toLocaleString('th-TH')]).forEach(([k, v]) => { const d = el('div'); d.append(el('small', null, k), el('b', null, v)); mini.append(d); }); bz.append(mini);
     }
@@ -5630,7 +6024,7 @@ dash.calc('sectors', {
 /* auto-update: GitHub Pages lets phones cache the page ~10 min. build.py writes docs/version.json and BUILD below;
    when they differ, reload once through a fresh URL so the new page shows without a manual refresh. */
 (() => {
-  const BUILD = '13dc52adbd'; window.VG_BUILD = BUILD;
+  const BUILD = '09e866a283'; window.VG_BUILD = BUILD;
   try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* ignore */ }
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !j.v) return; window.VG_LATEST = j.v; window.VG_LATEST_AT = Date.now(); document.dispatchEvent(new Event('vg:ver'));
@@ -8676,13 +9070,13 @@ if (FB && window.VGPort) {
     },
     business: {
       label: 'ข้อมูลธุรกิจ',
-      payload: () => { const d = window.VGBiz.get(); return clean({ entries: d.entries, products: d.products, invoices: d.invoices || [], name: d.name || '' }); },
+      payload: () => { const d = window.VGBiz.get(); return clean({ entries: d.entries, products: d.products, invoices: d.invoices || [], name: d.name || '', mats: d.mats || [], mmoves: d.mmoves || [], orders: d.orders || [], chans: d.chans || [], goal: d.goal ?? '' }); },
       apply: (c) => window.VGBiz.replace(c),
       empty: () => window.VGBiz.replace({ entries: [], products: [], name: '' }),
-      local: () => { const d = window.VGBiz.get(); return { n: d.entries.length, has: d.entries.length > 0 || d.products.length > 0 }; },
+      local: () => { const d = window.VGBiz.get(); return { n: d.entries.length, has: d.entries.length > 0 || d.products.length > 0 || (d.orders || []).length > 0 || (d.mats || []).length > 0 }; },
       merge: (c) => { const l = window.VGBiz.get(); const entries = byId(c.entries || [], l.entries); const products = byId(c.products || [], l.products); const invoices = byId(c.invoices || [], l.invoices || []);
         return { extra: entries.length - (c.entries || []).length, changed: entries.length !== (c.entries || []).length || products.length !== (c.products || []).length || invoices.length !== (c.invoices || []).length,
-          doc: { entries, products, invoices, name: c.name || l.name || '' } }; },
+          doc: { entries, products, invoices, name: c.name || l.name || '', mats: byId(c.mats || [], l.mats || []), mmoves: byId(c.mmoves || [], l.mmoves || []), orders: byId(c.orders || [], l.orders || []), chans: (c.chans && c.chans.length ? c.chans : l.chans) || [], goal: c.goal ?? l.goal ?? '' } }; },
     },
     money: {
       label: 'ข้อมูลเงินส่วนตัว',
