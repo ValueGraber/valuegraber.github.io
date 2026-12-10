@@ -744,6 +744,14 @@ h2 { font-size: 22px; font-weight: 600; letter-spacing: 0; }
 .bt-bar i.neg { background: var(--brick); }
 .bt-bar b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink-2); }
 .bt-goal-l { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); }
+.im-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 16px; }
+.im-map label { display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); }
+.im-map small { color: var(--ink-3); font-size: 12px; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.im-map label.need > span::after { content: " *"; color: var(--brick); }
+.im-prods { display: grid; gap: 8px; }
+.im-prow { display: grid; grid-template-columns: 1fr minmax(160px, 260px); gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.im-prow small { display: block; color: var(--ink-3); font-size: 12px; }
+@media (max-width: 720px) { .im-prow { grid-template-columns: 1fr; gap: 4px; } }
 .od-tools { display: flex; gap: 8px; margin-top: 16px; }
 .od-tools .inp { flex: 1 1 auto; }
 .od-tools .btn-line { flex: none; white-space: nowrap; }
@@ -2139,7 +2147,7 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
 <div id="view-biz" hidden>
   <section class="panel bt-today" id="bt-panel" data-sub="today">
     <div class="ph"><div><h3>งานวันนี้</h3><p id="bt-date"></p></div>
-      <div class="bt-acts"><button class="btn-solid" id="bt-order" type="button">+ ออร์เดอร์</button><button class="btn-line" id="bt-entry" type="button">+ รายรับรายจ่าย</button></div></div>
+      <div class="bt-acts"><button class="btn-solid" id="bt-order" type="button">+ ออร์เดอร์</button><button class="btn-line" id="bt-import" type="button">นำเข้าไฟล์</button><button class="btn-line" id="bt-entry" type="button">+ รายรับรายจ่าย</button></div></div>
     <div class="bt-list" id="bt-list"></div>
   </section>
   <section class="panel" style="margin-top:16px" id="bt-goal-p" data-sub="today">
@@ -2258,7 +2266,23 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
 
   <section class="panel" style="margin-top:16px" id="od-panel" data-sub="ord">
     <div class="ph"><div><h3>ออร์เดอร์ขายออนไลน์</h3><p>จดออร์เดอร์จาก Shopee, Lazada, TikTok, Facebook หรือหน้าร้าน ระบบหักค่าธรรมเนียมและค่าส่งให้ บอกกำไรจริงต่อออร์เดอร์ ตัดสต็อกสินค้า และพอเงินเข้าแล้วจะลงรายรับรายจ่ายในบัญชีธุรกิจให้เอง</p></div>
-      <button class="btn-solid" id="od-new" type="button">+ เพิ่มออร์เดอร์</button></div>
+      <div class="bt-acts"><button class="btn-solid" id="od-new" type="button">+ เพิ่มออร์เดอร์</button><button class="btn-line" id="im-open" type="button">นำเข้าจากไฟล์</button></div></div>
+    <div id="im-ed" class="iv-ed" hidden>
+      <h4 class="b-h4" style="margin-top:0">นำเข้าออร์เดอร์จากไฟล์</h4>
+      <p class="pf-hint">ดาวน์โหลดไฟล์คำสั่งซื้อจากหน้าร้านของแพลตฟอร์ม (Excel หรือ CSV) แล้วเลือกไฟล์ที่นี่ ทำสัปดาห์ละครั้งก็พอ ออร์เดอร์ที่มีอยู่แล้วจะไม่ซ้ำ ระบบแค่อัปเดตสถานะให้ ระบบไม่อ่านที่อยู่และเบอร์โทรในไฟล์</p>
+      <div class="f-types"><span class="seg" id="im-ch"></span></div>
+      <div class="pf-actions" style="margin-top:0"><label class="btn-line" style="cursor:pointer">เลือกไฟล์<input id="im-file" type="file" accept=".xlsx,.xls,.csv" hidden></label><span class="pf-hint" id="im-fn"></span></div>
+      <div id="im-step2" hidden>
+        <h4 class="b-h4">คอลัมน์ในไฟล์</h4>
+        <p class="pf-hint">ระบบเดาให้แล้ว ถ้าช่องไหนผิดเลือกใหม่ได้ ครั้งหน้าระบบจำให้</p>
+        <div class="im-map" id="im-map"></div>
+        <h4 class="b-h4">จับคู่สินค้า</h4>
+        <p class="pf-hint">สินค้าในไฟล์คือสินค้าไหนในหน้าต้นทุน (ใช้คิดกำไรและตัดสต็อก) จับคู่ครั้งเดียว ครั้งหน้าระบบจำให้</p>
+        <div class="im-prods" id="im-prods"></div>
+        <div class="od-sum" id="im-sum"></div>
+      </div>
+      <div class="pf-actions"><button class="btn-solid" id="im-go" type="button" hidden>นำเข้า</button><button class="btn-line" id="im-cancel" type="button">ปิด</button><span class="pf-hint" id="im-hint"></span></div>
+    </div>
     <div id="od-ed" class="iv-ed" hidden>
       <div class="f-types"><span class="seg" id="od-ch"></span></div>
       <div class="pf-form f2">
@@ -3001,8 +3025,8 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
   const ymShift = (ym, k) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
   const ymTH = (ym, o = { month: 'long', year: 'numeric' }) => new Date(ym + '-01T00:00:00').toLocaleDateString('th-TH', o);
 
-  let biz = { entries: [], products: [], name: '', invoices: [], mats: [], mmoves: [], orders: [], chans: [], goal: '', exps: [] };
-  try { const s = JSON.parse(localStorage.getItem(BKEY) || 'null'); if (s && Array.isArray(s.entries)) biz = { entries: s.entries, products: s.products || [], name: s.name || '', invoices: Array.isArray(s.invoices) ? s.invoices : [], mats: Array.isArray(s.mats) ? s.mats : [], mmoves: Array.isArray(s.mmoves) ? s.mmoves : [], orders: Array.isArray(s.orders) ? s.orders : [], chans: Array.isArray(s.chans) ? s.chans : [], goal: s.goal ?? '', exps: Array.isArray(s.exps) ? s.exps : [] }; } catch (e) { /* in memory */ }
+  let biz = { entries: [], products: [], name: '', invoices: [], mats: [], mmoves: [], orders: [], chans: [], goal: '', exps: [], pmap: {} };
+  try { const s = JSON.parse(localStorage.getItem(BKEY) || 'null'); if (s && Array.isArray(s.entries)) biz = { entries: s.entries, products: s.products || [], name: s.name || '', invoices: Array.isArray(s.invoices) ? s.invoices : [], mats: Array.isArray(s.mats) ? s.mats : [], mmoves: Array.isArray(s.mmoves) ? s.mmoves : [], orders: Array.isArray(s.orders) ? s.orders : [], chans: Array.isArray(s.chans) ? s.chans : [], goal: s.goal ?? '', exps: Array.isArray(s.exps) ? s.exps : [], pmap: s.pmap && typeof s.pmap === 'object' ? s.pmap : {} }; } catch (e) { /* in memory */ }
   const keep = () => { try { localStorage.setItem(BKEY, JSON.stringify(biz)); return true; } catch (e) { return false; } };
   const save = () => { keep(); if (window.VGSync) window.VGSync.push('business'); document.dispatchEvent(new Event('vg:data')); };
   let ym = ymOf(today()), kind = 'in', editId = null, filter = 'all', shown = false;
@@ -3245,7 +3269,8 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       ship: nOr(o.ship), disc: nOr(o.disc), shipCost: nOr(o.shipCost), fee: nOr(o.fee), track: String(o.track || '').slice(0, 40), note: String(o.note || '').slice(0, 120), ents: Array.isArray(o.ents) ? o.ents.map(String).slice(0, 10) : [], ...(D8(o.paidOn) ? { paidOn: o.paidOn } : {}) }));
     const chans = arr(d.chans).map((c) => ({ id: String(c.id || newId()), name: String(c.name || '').slice(0, 30), pct: nOr(c.pct), fix: nOr(c.fix) }));
     const exps = arr(d.exps).filter((x) => D8(x.date)).map((x) => ({ id: String(x.id || newId()), date: x.date, what: String(x.what || '').slice(0, 140), ...(x.prod ? { prod: String(x.prod) } : {}), ...(x.ch ? { ch: String(x.ch).slice(0, 40) } : {}) }));
-    return { entries, products, invoices, name: String(d.name || '').slice(0, 60), mats, mmoves, orders, chans, goal: nOr(d.goal), exps };
+    const pmap = {}; if (d.pmap && typeof d.pmap === 'object') Object.entries(d.pmap).slice(0, 800).forEach(([k, v]) => { if (k && v) pmap[String(k).slice(0, 160)] = String(v).slice(0, 40); });
+    return { entries, products, invoices, name: String(d.name || '').slice(0, 60), mats, mmoves, orders, chans, goal: nOr(d.goal), exps, pmap };
   };
   $('b-import').addEventListener('change', async (ev) => {
     const f = ev.target.files[0]; if (!f) return;
@@ -3696,7 +3721,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     const ch0 = (() => { try { return localStorage.getItem('vg-odch'); } catch (e) { return null; } })();
     odDraft = o ? JSON.parse(JSON.stringify(o)) : { id: newId(), date: today(), ch: chans().some((c) => c.id === ch0) ? ch0 : chans()[0].id, no: '', cust: '', items: [{ prod: '', name: '', q: 1, price: '' }], ship: '', disc: '', shipCost: '', fee: '', track: '', st: 'new', note: '', ents: [] };
     odDraft.isNew = !o; $('od-custs').replaceChildren(...customers().sort((a, b) => b.last.localeCompare(a.last)).slice(0, 200).map((c) => { const x = el('option'); x.value = c.name; return x; })); OF.forEach(([id, k]) => { $(id).value = odDraft[k] ?? ''; });
-    $('od-ed').hidden = false; $('od-hint').textContent = ''; drawOdCh(); drawOdRows(); odSum(); $('od-ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('od-ed').hidden = false; $('im-ed').hidden = true; $('od-hint').textContent = ''; drawOdCh(); drawOdRows(); odSum(); $('od-ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const odClose = () => { odDraft = null; $('od-ed').hidden = true; };
   OF.forEach(([id, k]) => { const f = () => { if (odDraft) { odDraft[k] = $(id).value; odSum(); } }; $(id).addEventListener('input', f); $(id).addEventListener('change', f); });
@@ -3966,6 +3991,152 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     area.append(el('h2', null, 'รวมสินค้าที่ต้องหยิบ'), tbl(['หยิบแล้ว', 'สินค้า', 'จำนวน'], Object.values(sum).sort((a, b) => b.q - a.q).map((x) => ['□', x.n, nf(x.q)])));
     area.append(el('h2', null, 'แยกตามออร์เดอร์'), tbl(['แพ็กแล้ว', 'วันที่', 'ช่องทาง', 'เลขออร์เดอร์', 'ลูกค้า', 'สินค้า', 'หมายเหตุ'], L.map((o) => ['□', dTH(o.date), chOf(o.ch).name, o.no || '-', o.cust || '-', o.items.map((it) => `${itName(it)} ×${nf(Number(it.q) || 0)}`).join(', '), o.note || ''])));
     window.print();
+  });
+
+  /* ---------- import orders from a marketplace export (xlsx / csv): keyword column match, editable, remembered ---------- */
+  const XLSX_URL = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  const loadX = () => (window.XLSX ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = XLSX_URL; sc.onload = res; sc.onerror = () => rej(new Error('load')); document.head.append(sc); }));
+  const IMF = [
+    ['no', 'เลขออร์เดอร์', ['หมายเลขคำสั่งซื้อ', 'เลขที่คำสั่งซื้อ', 'หมายเลขออเดอร์', 'เลขที่ออเดอร์', 'order id', 'order sn', 'order no', 'order number'], 1],
+    ['date', 'วันที่สั่ง', ['วันที่ทำการสั่งซื้อ', 'วันที่สั่งซื้อ', 'เวลาสั่งซื้อ', 'วันที่สร้าง', 'order creation date', 'created time', 'order date', 'create time', 'order created time'], 1],
+    ['status', 'สถานะ', ['สถานะการสั่งซื้อ', 'สถานะคำสั่งซื้อ', 'สถานะออเดอร์', 'order status', 'สถานะ', 'status']],
+    ['name', 'ชื่อสินค้า', ['ชื่อสินค้า', 'product name', 'item name', 'ชื่อรายการ'], 1],
+    ['vari', 'ตัวเลือกสินค้า', ['ชื่อตัวเลือก', 'ตัวเลือกสินค้า', 'variation name', 'variation', 'sku name']],
+    ['qty', 'จำนวน', ['จำนวน', 'quantity', 'qty']],
+    ['price', 'ราคาต่อชิ้น', ['ราคาขาย', 'deal price', 'unit price', 'ราคาต่อหน่วย', 'sku unit original price', 'ราคา']],
+    ['ship', 'ค่าส่งที่ลูกค้าจ่าย', ['ค่าจัดส่งที่ชำระโดยผู้ซื้อ', 'ค่าจัดส่งที่ผู้ซื้อชำระ', 'buyer paid shipping fee', 'shipping fee paid by buyer', 'ค่าจัดส่ง']],
+    ['disc', 'ส่วนลดที่ร้านออก', ['โค้ดส่วนลดชำระโดยผู้ขาย', 'ส่วนลดจากผู้ขาย', 'seller voucher', 'seller discount']],
+    ['fee', 'ค่าธรรมเนียม', ['ค่าคอมมิชชั่น', 'commission fee', 'ค่าธรรมเนียมการชำระเงิน', 'ค่าธรรมเนียมธุรกรรม', 'transaction fee', 'ค่าบริการ', 'service fee', 'platform fee'], 0, 1],
+    ['cust', 'ชื่อลูกค้า', ['ชื่อผู้ใช้ (ผู้ซื้อ)', 'username (buyer)', 'buyer username', 'ชื่อผู้ซื้อ', 'buyer name']],
+    ['track', 'เลขพัสดุ', ['หมายเลขติดตามพัสดุ', 'tracking number', 'tracking id', 'เลขพัสดุ']],
+  ];
+  const IMX = { no: ['พัสดุ', 'tracking'], date: ['จัดส่ง', 'ชำระ', 'ship', 'pay', 'เสร็จ', 'complete', 'update', 'ยกเลิก', 'cancel'], status: ['คืน', 'return', 'refund', 'ยกเลิก', 'cancel'], name: ['ตัวเลือก', 'variation', 'ผู้รับ', 'ผู้ใช้', 'ผู้ซื้อ', 'ร้าน', 'shop', 'recipient', 'buyer', 'ขนส่ง'], vari: [], qty: ['เงิน', 'คืน', 'return', 'ราคา', 'price'], price: ['สุทธิ', 'total', 'รวม', 'ส่วนลด', 'discount', 'ค่าจัดส่ง', 'ship'], ship: ['ผู้ขาย', 'seller', 'ประมาณ', 'estimate', 'คืน', 'return', 'ส่วนลด', 'rebate'], disc: [], fee: [], cust: [], track: [] };
+  const hn = (x) => String(x == null ? '' : x).toLowerCase().replace(/[\s*_]+/g, '');
+  const guessMap = (H) => {
+    const used = new Set(), M = {};
+    IMF.forEach(([k, , kw, , multi]) => {
+      const pick = []; const ok = (i) => !used.has(i) && !(IMX[k] || []).some((x) => hn(H[i]).includes(hn(x)));
+      kw.forEach((w) => { const W = hn(w); H.forEach((h, i) => { if ((multi || !pick.length) && hn(h) === W && ok(i) && !pick.includes(i)) pick.push(i); }); });
+      if (multi || !pick.length) kw.forEach((w) => { const W = hn(w); H.forEach((h, i) => { if ((multi || !pick.length) && W.length > 2 && hn(h).includes(W) && ok(i) && !pick.includes(i)) pick.push(i); }); });
+      if (pick.length) { M[k] = multi ? pick : [pick[0]]; pick.forEach((i) => used.add(i)); }
+    });
+    return M;
+  };
+  const numX = (v) => { if (v == null || v === '') return 0; if (typeof v === 'number') return v; const t = String(v).replace(/[,฿\s]|บาท|THB/gi, ''); const n = parseFloat(t); return isFinite(n) ? n : 0; };
+  const dateX = (v) => {
+    if (v instanceof Date && !isNaN(v)) { const d = new Date(v.getTime() - v.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 10); }
+    if (typeof v === 'number' && v > 20000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10); }
+    const t = String(v || '').trim(); let m = t.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    if (m) { let y = +m[1]; if (y > 2400) y -= 543; return `${y}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`; }
+    m = t.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/); if (m) { let y = +m[3]; if (y < 100) y += 2000; if (y > 2400) y -= 543; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+    return '';
+  };
+  const stX = (t) => { t = String(t || '').toLowerCase(); if (!t.trim()) return 'new'; if (/ยกเลิก|cancel/.test(t)) return 'cancel'; if (/คืน|return|refund/.test(t)) return 'ret'; if (/ยังไม่ชำระ|รอชำระ|unpaid/.test(t)) return 'unpaid';
+    if (/สำเร็จ|เสร็จสมบูรณ์|completed|delivered|ได้รับสินค้าแล้ว/.test(t)) return 'done'; if (/ต้องจัดส่ง|รอจัดส่ง|รอการจัดส่ง|to ship|ready to ship|เตรียม|processing|รอแพ็ก/.test(t)) return 'new'; if (/จัดส่ง|ขนส่ง|ship|to receive|in transit/.test(t)) return 'shipped'; return 'new'; };
+  const RANK = { new: 0, packed: 1, shipped: 2, done: 3 };
+  let IM = null, imCh = null;
+  const imMsg = (t, e) => { $('im-hint').textContent = t; $('im-hint').className = e ? 'pf-err' : 'pf-hint'; };
+  const imOpen = () => { $('im-ed').hidden = false; odClose(); if (!imCh || !chans().some((c) => c.id === imCh)) imCh = chans()[0].id; drawImCh(); imMsg(''); $('im-ed').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const imClose = () => { $('im-ed').hidden = true; $('im-step2').hidden = true; $('im-go').hidden = true; $('im-fn').textContent = ''; IM = null; };
+  const drawImCh = () => { const box = $('im-ch'); box.replaceChildren(); chans().forEach((c) => { const b = el('button', null, c.name || 'ไม่มีชื่อ'); b.type = 'button'; b.setAttribute('aria-pressed', String(imCh === c.id)); b.addEventListener('click', () => { imCh = c.id; drawImCh(); if (IM) { IM.map = memMap(IM.H) || guessMap(IM.H); imBuild(); } }); box.append(b); }); };
+  const memKey = () => 'vg-immap-' + imCh;
+  const memMap = (H) => { try { const m = JSON.parse(localStorage.getItem(memKey()) || 'null'); if (!m) return null; const out = {}; let hit = 0; Object.entries(m).forEach(([k, names]) => { const idx = names.map((n) => H.findIndex((h) => hn(h) === hn(n))).filter((i) => i >= 0); if (idx.length) { out[k] = idx; hit++; } }); return hit >= 2 ? out : null; } catch (e) { return null; } };
+  const memSave = () => { try { const m = {}; Object.entries(IM.map).forEach(([k, idx]) => { m[k] = idx.map((i) => IM.H[i]); }); localStorage.setItem(memKey(), JSON.stringify(m)); } catch (e) { /* ok */ } };
+  const autoProd = (name) => { const n = nm(name); if (!n) return ''; let best = null; biz.products.forEach((p) => { const pn = nm(p.name); if (!pn) return; const sc = pn === n ? 1e6 : n.includes(pn) || pn.includes(n) ? Math.min(pn.length, n.length) : 0; if (sc && (!best || sc > best.sc)) best = { id: p.id, sc }; }); return best ? best.id : ''; };
+  $('im-open').addEventListener('click', imOpen);
+  $('bt-import').addEventListener('click', () => goBiz('ord', imOpen));
+  $('im-cancel').addEventListener('click', imClose);
+  $('im-file').addEventListener('change', async (ev) => {
+    const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    $('im-fn').textContent = f.name; imMsg('กำลังอ่านไฟล์…');
+    try { await loadX(); } catch (e) { imMsg('โหลดตัวอ่านไฟล์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่', true); return; }
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+      let best = null;
+      wb.SheetNames.forEach((sn) => { const A = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' });
+        for (let r = 0; r < Math.min(12, A.length); r++) { const H = A[r].map((x) => String(x || '').trim()); const M = guessMap(H); const sc = Object.keys(M).length + (M.no ? 3 : 0) + (M.name ? 2 : 0); if (!best || sc > best.sc) best = { sc, H, rows: A.slice(r + 1), M }; } });
+      if (!best || best.sc < 6) { imMsg('ไม่เจอหัวตารางที่มีเลขออร์เดอร์และชื่อสินค้า ลองไฟล์รายการคำสั่งซื้อ (ไม่ใช่รายงานรายได้)', true); return; }
+      IM = { H: best.H, rows: best.rows.filter((r) => r.some((x) => String(x).trim() !== '')), map: memMap(best.H) || best.M, pm: {} };
+      imBuild();
+    } catch (e) { imMsg('อ่านไฟล์นี้ไม่ได้ ใช้ไฟล์ .xlsx หรือ .csv ที่ดาวน์โหลดจากหน้าร้าน', true); }
+  });
+  const cellOf = (r, k) => { const idx = IM.map[k]; return idx && idx.length ? r[idx[0]] : ''; };
+  const imParse = () => {
+    const groups = new Map(); let skipped = 0;
+    IM.rows.forEach((r) => {
+      const no = String(cellOf(r, 'no') ?? '').trim(); if (!no) return;
+      let g = groups.get(no); if (!g) { g = { no, r0: r, rs: [], items: [] }; groups.set(no, g); } g.rs.push(r);
+      const nm0 = String(cellOf(r, 'name') || '').trim(), vr = String(cellOf(r, 'vari') || '').trim(); if (!nm0) return;
+      const key = nm(nm0 + (vr ? ' / ' + vr : '')).slice(0, 160); const q = numX(cellOf(r, 'qty')) || 1;
+      g.items.push({ key, label: nm0 + (vr ? ' · ' + vr : ''), base: nm0, q, price: Math.abs(numX(cellOf(r, 'price'))) });
+    });
+    const out = [];
+    groups.forEach((g) => {
+      const st = stX(cellOf(g.r0, 'status')); const date = dateX(cellOf(g.r0, 'date')); if (st === 'unpaid' || !date || !g.items.length) { skipped++; return; }
+      /* order-level money: same value on every item row = once, different values = per item, so add them */
+      const lvl = (i) => { const v = g.rs.map((r) => Math.abs(numX(r[i]))); return v.every((x) => x === v[0]) ? v[0] : v.reduce((a, x) => a + x, 0); };
+      const feeS = IM.map.fee && IM.map.fee.length ? IM.map.fee.reduce((a, i) => a + lvl(i), 0) : 0; const fee = feeS > 0 ? Math.round(feeS * 100) / 100 : '';
+      out.push({ no: g.no.slice(0, 40), date, st, cust: String(cellOf(g.r0, 'cust') || '').trim().slice(0, 80), track: String(cellOf(g.r0, 'track') || '').trim().slice(0, 40), ship: IM.map.ship ? lvl(IM.map.ship[0]) : '', disc: IM.map.disc ? lvl(IM.map.disc[0]) : '', fee, items: g.items });
+    });
+    return { list: out, skipped };
+  };
+  const imBuild = () => {
+    $('im-step2').hidden = false; const box = $('im-map'); box.replaceChildren();
+    const sample = (i) => { const r = IM.rows.find((x) => String(x[i] ?? '').trim() !== ''); const v = r ? r[i] : ''; return v instanceof Date ? dateX(v) : String(v).slice(0, 40); };
+    IMF.forEach(([k, lab, , need, multi]) => {
+      const l = el('label', need ? 'need' : null); const sp = el('span', null, lab); const sel = el('select', 'inp'); if (multi) { sel.multiple = true; sel.size = 3; }
+      if (!multi) sel.append(new Option('— ไม่มีในไฟล์ —', ''));
+      IM.H.forEach((h, i) => { if (h) sel.append(new Option(h, String(i))); });
+      const cur = IM.map[k] || []; [...sel.options].forEach((o) => { o.selected = o.value !== '' && cur.includes(+o.value); }); if (!multi && !cur.length) sel.value = '';
+      const sm = el('small', null, cur.length ? 'เช่น ' + cur.map(sample).join(' + ') : multi ? 'ไม่มีก็ได้ ระบบคิดจาก % ที่ตั้งไว้' : '');
+      sel.addEventListener('change', () => { const v = [...sel.selectedOptions].map((o) => o.value).filter((x) => x !== '').map(Number); if (v.length) IM.map[k] = v; else delete IM.map[k]; imBuild(); });
+      l.append(sp, sel, sm); box.append(l);
+    });
+    const miss = IMF.filter(([k, , , need]) => need && !(IM.map[k] || []).length).map((x) => x[1]);
+    const P = imParse(); IM.P = P;
+    /* product matching */
+    const pb = $('im-prods'); pb.replaceChildren(); const seen = new Map();
+    P.list.forEach((o) => o.items.forEach((it) => { const s0 = seen.get(it.key) || { label: it.label, base: it.base, q: 0 }; s0.q += it.q; seen.set(it.key, s0); }));
+    if (!seen.size) pb.append(el('p', 'pf-hint', 'ยังไม่มีสินค้าให้จับคู่'));
+    [...seen.entries()].sort((a, b) => b[1].q - a[1].q).forEach(([key, x]) => {
+      if (!(key in IM.pm)) IM.pm[key] = biz.pmap[key] != null ? biz.pmap[key] : autoProd(x.base) || autoProd(x.label);
+      const row = el('div', 'im-prow'); const t = el('div'); t.append(x.label, el('small', null, `${nf(x.q)} ชิ้นในไฟล์`));
+      const sel = el('select', 'inp'); sel.setAttribute('aria-label', 'จับคู่กับสินค้า'); sel.append(new Option('ไม่ผูก (ไม่คิดต้นทุน ไม่ตัดสต็อก)', '-')); biz.products.forEach((p) => sel.append(new Option(p.name || 'ไม่มีชื่อ', p.id)));
+      sel.value = IM.pm[key] || '-'; sel.addEventListener('change', () => { IM.pm[key] = sel.value === '-' ? '-' : sel.value; imSum(); });
+      row.append(t, sel); pb.append(row);
+    });
+    imSum(miss);
+  };
+  const imSum = (miss) => {
+    miss = miss || IMF.filter(([k, , , need]) => need && !(IM.map[k] || []).length).map((x) => x[1]);
+    const P = IM.P, box = $('im-sum'); box.replaceChildren(); let nNew = 0, nUp = 0, nSame = 0;
+    P.list.forEach((o) => { const ex = biz.orders.find((x) => x.ch === imCh && x.no === o.no); if (!ex) nNew++; else if (o.st !== ex.st && (o.st === 'cancel' || o.st === 'ret' || (RANK[o.st] ?? -1) > (RANK[ex.st] ?? 9))) nUp++; else nSame++; });
+    const it = (k, v) => { const sp = el('span'); sp.append(k + ' ', el('b', null, v)); box.append(sp); };
+    it('ออร์เดอร์ในไฟล์', String(P.list.length)); it('ใหม่', String(nNew)); it('อัปเดตสถานะ', String(nUp)); it('มีอยู่แล้ว', String(nSame)); if (P.skipped) it('ข้าม (ยังไม่ชำระหรือไม่มีวันที่)', String(P.skipped));
+    const unl = new Set(); P.list.forEach((o) => o.items.forEach((x) => { if (!IM.pm[x.key] || IM.pm[x.key] === '-') unl.add(x.key); })); if (unl.size) it('สินค้ายังไม่ได้จับคู่', String(unl.size));
+    $('im-go').hidden = false; $('im-go').disabled = !!miss.length || !(nNew + nUp);
+    $('im-go').textContent = nNew + nUp ? `นำเข้า ${nNew} ออร์เดอร์ใหม่${nUp ? ` และอัปเดต ${nUp}` : ''}` : 'ไม่มีอะไรใหม่';
+    imMsg(miss.length ? 'เลือกคอลัมน์ที่มี * ให้ครบก่อน: ' + miss.join(', ') : '', !!miss.length);
+  };
+  $('im-go').addEventListener('click', () => {
+    if (!IM || !IM.P) return; let nNew = 0, nUp = 0; const t = today();
+    Object.entries(IM.pm).forEach(([k, v]) => { if (v) biz.pmap[k] = v; });
+    IM.P.list.forEach((o) => {
+      const items = o.items.map((x) => { const pid = IM.pm[x.key]; return pid && pid !== '-' ? { prod: pid, name: '', q: x.q, price: x.price } : { name: x.label.slice(0, 80), q: x.q, price: x.price }; });
+      const ex = biz.orders.find((x) => x.ch === imCh && x.no === o.no);
+      if (ex) {
+        if (o.st !== ex.st && (o.st === 'cancel' || o.st === 'ret' || (RANK[o.st] ?? -1) > (RANK[ex.st] ?? 9))) { setSt(ex, o.st); nUp++; }
+        if (!ex.track && o.track) ex.track = o.track;
+        return;
+      }
+      const rec = clean({ orders: [{ id: newId(), date: o.date, ch: imCh, no: o.no, cust: o.cust, items, ship: o.ship, disc: o.disc, shipCost: '', fee: o.fee, track: o.track, st: o.st, note: '', ents: [] }] }).orders[0];
+      if (rec.st === 'done') { rec.paidOn = o.date <= t ? o.date : t; book(rec); }
+      biz.orders.push(rec); nNew++;
+    });
+    memSave(); save(); const last = IM.P.list.map((o) => o.date).sort().pop(); if (last && nNew) ym = ymOf(last);
+    imClose(); render(); reProd();
+    $('od-lt').textContent = `นำเข้าแล้ว: ใหม่ ${nNew} ออร์เดอร์ อัปเดตสถานะ ${nUp} ออร์เดอร์`;
+    odFilter = 'all'; setSeg('od-filter', 'all'); drawOrders(); $('od-lt').textContent = `นำเข้าแล้ว: ใหม่ ${nNew} ออร์เดอร์ อัปเดตสถานะ ${nUp} ออร์เดอร์ (ค่าส่งที่ร้านจ่ายจริงยังเป็น 0 แก้ในแต่ละออร์เดอร์ได้)`;
   });
 
   const render = () => { if (!shown) return; drawStrip(); drawChart(); drawCats(); drawTx(); fillProdSelect(); drawTax(); drawDocs(); drawOrders(); drawMats(); drawToday(); drawCust(); drawAds(); drawExps(); fillChSel('b-ch', 'ไม่ระบุ'); };
@@ -6257,13 +6428,13 @@ if (FB && window.VGPort) {
     },
     business: {
       label: 'ข้อมูลธุรกิจ',
-      payload: () => { const d = window.VGBiz.get(); return clean({ entries: d.entries, products: d.products, invoices: d.invoices || [], name: d.name || '', mats: d.mats || [], mmoves: d.mmoves || [], orders: d.orders || [], chans: d.chans || [], goal: d.goal ?? '', exps: d.exps || [] }); },
+      payload: () => { const d = window.VGBiz.get(); return clean({ entries: d.entries, products: d.products, invoices: d.invoices || [], name: d.name || '', mats: d.mats || [], mmoves: d.mmoves || [], orders: d.orders || [], chans: d.chans || [], goal: d.goal ?? '', exps: d.exps || [], pmap: d.pmap || {} }); },
       apply: (c) => window.VGBiz.replace(c),
       empty: () => window.VGBiz.replace({ entries: [], products: [], name: '' }),
       local: () => { const d = window.VGBiz.get(); return { n: d.entries.length, has: d.entries.length > 0 || d.products.length > 0 || (d.orders || []).length > 0 || (d.mats || []).length > 0 }; },
       merge: (c) => { const l = window.VGBiz.get(); const entries = byId(c.entries || [], l.entries); const products = byId(c.products || [], l.products); const invoices = byId(c.invoices || [], l.invoices || []);
         return { extra: entries.length - (c.entries || []).length, changed: entries.length !== (c.entries || []).length || products.length !== (c.products || []).length || invoices.length !== (c.invoices || []).length,
-          doc: { entries, products, invoices, name: c.name || l.name || '', mats: byId(c.mats || [], l.mats || []), mmoves: byId(c.mmoves || [], l.mmoves || []), orders: byId(c.orders || [], l.orders || []), chans: (c.chans && c.chans.length ? c.chans : l.chans) || [], goal: c.goal ?? l.goal ?? '', exps: byId(c.exps || [], l.exps || []) } }; },
+          doc: { entries, products, invoices, name: c.name || l.name || '', mats: byId(c.mats || [], l.mats || []), mmoves: byId(c.mmoves || [], l.mmoves || []), orders: byId(c.orders || [], l.orders || []), chans: (c.chans && c.chans.length ? c.chans : l.chans) || [], goal: c.goal ?? l.goal ?? '', exps: byId(c.exps || [], l.exps || []), pmap: { ...(l.pmap || {}), ...(c.pmap || {}) } } }; },
     },
     money: {
       label: 'ข้อมูลเงินส่วนตัว',
