@@ -10,7 +10,7 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "docs" / "race.json"
 BASE = "2026-12-23"
-SYMS = ["SPY", "VT", "QQQ", "AVUV", "MTUM", "SPMO", "EFA", "EEM", "THD", "VNQ", "TLT", "GLD", "SLV", "DBC", "BTC-USD", "ETH-USD", "SSO", "DBMF"]
+SYMS = ["SPY", "VT", "QQQ", "AVUV", "MTUM", "SPMO", "GDE", "EFA", "EEM", "THD", "VNQ", "TLT", "GLD", "SLV", "DBC", "BTC-USD", "ETH-USD", "SSO", "DBMF"]
 
 
 def stats(series, spy):
@@ -25,7 +25,7 @@ def stats(series, spy):
     ret = lambda d: (lambda p: round((end / p - 1) * 100, 1) if p else None)(at(d))
     year = [series[d] for d in days if d > ago(365)]
     per = [series[d] for d in days[-200:]]
-    out = {"m1": ret(ago(30)), "m3": ret(ago(91)), "y1": ret(ago(365)), "b": ret(BASE), "dd": round((end / max(year) - 1) * 100, 1), "up": end > sum(per) / len(per)}
+    out = {"p": round(end, 2), "m1": ret(ago(30)), "m3": ret(ago(91)), "y1": ret(ago(365)), "b": ret(BASE), "dd": round((end / max(year) - 1) * 100, 1), "up": end > sum(per) / len(per)}
     p5 = at(ago(1826))
     out["y5"] = round(((end / p5) ** 0.2 - 1) * 100, 1) if p5 else None
     return out

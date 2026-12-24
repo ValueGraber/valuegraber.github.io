@@ -25,20 +25,41 @@
     if (!hit.length) { box.append(el('div', 'empty', 'ไม่พบหุ้นนี้ ระบบดูเฉพาะหุ้นใน S&P 500')); return; }
     hit.forEach((r) => { const g = get(r.symbol); if (g) box.append(row(r.symbol, g)); });
   };
+  /* four-fund mix (locked 24 Dec 2026 in the owner's lab): GDE = 90 % US stocks + 90 % gold per 100 of money, AVUV = small value, MTUM = momentum, the rest S&P 500.
+     1975 – Nov 2026 after costs 13.3 % vs index 12.7 % a year; 1975–99 17.1 vs 17.5 (lost); since 2000 9.8 vs 8.4; 57 % of 10-year windows won (needed 65) → not a pass, so the owner chooses. */
+  const MIX = [['SPX', 'กองดัชนี S&P 500', 2 / 3, 'กองที่ถืออยู่ใช้ต่อได้ หรือ VOO'], ['GDE', 'GDE หุ้น + ทอง', 1 / 6, 'เงิน 100 ได้หุ้น 90 และทอง 90'], ['AVUV', 'AVUV หุ้นเล็กราคาถูก', 1 / 12, 'หุ้นเล็กสหรัฐที่มีกำไรและราคาไม่แพง'], ['MTUM', 'MTUM หุ้นกำลังแรง', 1 / 12, 'หุ้นใหญ่สหรัฐที่ราคาขึ้นแรง']];
+  let RC = null, rl = false; const loadR = () => { if (RC || rl) return; rl = true; fetch('race.json?v=' + ((window.VG && window.VG.updated) || Date.now())).then((r) => r.json()).then((j) => { RC = j.r || {}; document.dispatchEvent(new Event('vg:mix')); }).catch(() => {}); };
+  const px = (s) => (['GDE', 'AVUV', 'MTUM'].includes(s) && RC && RC[s] && RC[s].p) || null;
+  const baht = (v) => Math.round(v).toLocaleString('th-TH') + ' บาท';
+  /* new money goes to the fund furthest below its share; nothing is sold here */
+  const plan = (X) => {
+    let P = null; try { P = window.VGPort.summary(); } catch (e) { /* not ready */ } const v = (s) => (P && P.fx && P.vals && P.vals[s] ? P.vals[s] * P.fx : 0), T = X.stock + X.buy;
+    const have = { GDE: v('GDE'), AVUV: v('AVUV'), MTUM: v('MTUM') }; have.SPX = X.stock - have.GDE - have.AVUV - have.MTUM; let left = X.buy;
+    return MIX.map(([s, n, w, d]) => ({ s, n, w, d, have: have[s], gap: Math.max(0, w * T - have[s]), buy: 0 })).sort((a, b) => b.gap - a.gap).map((r) => { r.buy = Math.min(r.gap, left); left -= r.buy; return r; });
+  };
+  const mode = () => (window.VGPrefs ? window.VGPrefs.get('buy', {}) : {}).mode || '';
   const draw = () => {
-    const box = $('by-out'); if (!box || !box.offsetParent) return; if (!V && !err) { load(); return; } box.replaceChildren(); if (err) { box.append(el('div', 'empty', err)); return; }
-    const X = window.VGMix ? window.VGMix.calc() : null, on = X && !X.wait && X.total && (X.add > 0.5 || Math.abs(X.buy) > 0.5), top = el('button', 'by-r'), a = el('div'); top.type = 'button'; top.addEventListener('click', () => window.VGNav && window.VGNav.go('port', 'mix'));
-    a.append(el('b', null, 'กองดัชนี S&P 500'), el('small', null, on ? window.VGMix.line(X) : 'กดใส่เงินของเดือนนี้ ระบบจะบอกยอดที่ต้องซื้อ')); top.append(a, tag({ buy: !on || X.buy > 0.5 })); box.append(top);
-    const n = V.ok.length; if (PASS) V.ok.forEach((s) => box.append(row(s, get(s)))); else { const d = el('div', 'by-r'), c = el('div'); c.append(el('b', null, 'หุ้นรายตัว'), el('small', null, 'ทดสอบ 14 ปี หุ้นที่ระบบเลือกได้ปีละ 14.1% ดัชนีได้ 14.3%')); d.append(c, tag({ buy: false })); box.append(d); }
+    const box = $('by-out'); if (!box || !box.offsetParent) return; if (!V && !err) { load(); return; } loadR(); box.replaceChildren();
+    const m = mode(), pk = el('div', 'by-pick'); [['four', 'สูตร 4 กอง', '13.3%', 'ปี 2543 มา ปีละ 9.8%', 'ลงลึกสุด 49%'], ['one', 'ดัชนีอย่างเดียว', '12.7%', 'ปี 2543 มา ปีละ 8.4%', 'ลงลึกสุด 50%']].forEach(([k, n, r, a, b]) => { const q = el('button'); q.type = 'button'; q.setAttribute('aria-pressed', String(k === m)); q.append(el('b', null, n), el('strong', null, r), el('span', null, 'ต่อปี ตั้งแต่ 2518'), el('span', null, a), el('span', null, b)); q.addEventListener('click', () => { window.VGPrefs.set('buy', { mode: k }); draw(); }); pk.append(q); }); box.append(pk);
+    const X = window.VGMix ? window.VGMix.calc() : null, on = X && !X.wait && X.total && (X.add > 0.5 || Math.abs(X.buy) > 0.5);
+    if (!m) box.append(el('p', 'pf-hint', 'เลือกแบบที่จะใช้ แล้วระบบจะบอกยอดซื้อของเดือนนี้'));
+    else if (!on || X.buy <= 0.5) { const b = el('button', 'by-r'), a = el('div'); b.type = 'button'; b.addEventListener('click', () => window.VGNav && window.VGNav.go('port', 'mix')); a.append(el('b', null, on ? window.VGMix.line(X) : 'ใส่เงินของเดือนนี้'), el('small', null, on ? 'เดือนนี้ไม่ต้องซื้อหุ้นเพิ่ม' : 'กดตรงนี้เพื่อใส่ยอด แล้วกลับมาดูว่าซื้อกองไหนกี่บาท')); b.append(a); box.append(b); }
+    else {
+      const rs = m === 'four' ? plan(X) : [{ n: MIX[0][1], d: MIX[0][3], buy: X.buy }], now = rs.filter((r) => r.buy >= 1);
+      box.append(el('h3', 'wn-h', `เดือนนี้ซื้อ ${baht(X.buy)}`)); now.forEach((r) => { const b = el('div', 'by-r'), a = el('div'); a.append(el('b', null, r.n), el('small', null, r.d + (RC && RC[r.s] && RC[r.s].y1 != null ? ` · 1 ปีล่าสุด ${RC[r.s].y1 > 0 ? '+' : ''}${RC[r.s].y1}%` : ''))); b.append(a, el('span', 'by-amt', baht(r.buy))); box.append(b); });
+      if (m === 'four') { const T = X.stock + X.buy; box.append(el('p', 'pf-hint', 'หลังซื้อ: ' + MIX.map(([s]) => rs.find((r) => r.s === s)).map((r) => `${r.s === 'SPX' ? 'ดัชนีและหุ้นเดิม' : r.s} ${Math.round((r.have + r.buy) / T * 100)}% (เป้า ${Math.round(r.w * 100)}%)`).join(' · '))); }
+    }
+    if (m === 'four') box.append(el('p', 'pf-hint', 'ผลทดสอบของส่วนหุ้น (ไม่รวมเงินสด) หลังหักต้นทุน ไม่ใช่การรับประกัน ปี 2518–2542 สูตรนี้แพ้ดัชนี (17.1% กับ 17.5%) และชนะ 57% ของทุกช่วง 10 ปี GDE ใช้ฟิวเจอร์สทอง ถ้าหุ้นกับทองลงพร้อมกันจะลงแรงกว่าหุ้นล้วน'));
+    const st = $('by-st'); st.replaceChildren(); if (err) { st.append(el('div', 'empty', err)); return; }
+    st.append(el('p', 'pf-hint', PASS ? '' : 'ทดสอบ 14 ปี หุ้นที่ระบบเลือกได้ปีละ 14.1% ดัชนีได้ 14.3% จึงยังไม่ให้ซื้อรายตัว'));
     let held = []; try { held = window.VGPort.summary().syms || []; } catch (e) { /* not ready */ }
-    if (held.length) { box.append(el('h3', 'wn-h', 'หุ้นที่ถืออยู่: ซื้อเพิ่มไหม')); held.forEach((s) => { const g = get(s); if (g) box.append(row(s, g)); }); }
-    if (!PASS && n) { const d = el('details', 'how'); d.append(el('summary', null, `${n} ตัวที่งบและราคาผ่านครบ (กำลังวัดผล)`)); V.ok.forEach((s) => d.append(row(s, get(s))));
-      const now = window.VG && window.VG.spyNow, L = (V.log || []).map((x) => ({ x, k: stock(x.s) })).filter(({ x, k }) => k && x.spy && now && x.d < V.asOf).map(({ x, k }) => [k.price / x.p - 1, now / x.spy - 1]), m = (i) => (L.reduce((s, v) => s + v[i], 0) / L.length * 100).toFixed(1);
-      d.append(el('p', 'pf-hint', L.length ? `ผลจริงตั้งแต่วันที่ระบบจด เฉลี่ย ${m(0)}% ดัชนี ${m(1)}% จาก ${L.length} ตัว ไม่รวมปันผล` : 'ระบบจดราคาวันแรกไว้แล้ว ผลจริงจะขึ้นหลังตลาดปิดวันถัดไป')); box.append(d); }
-    box.append(el('p', 'pf-hint', `คิดจากงบที่ยื่น SEC และราคาปิด ${new Date(V.asOf + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })} ตรวจ ${V.n} บริษัท คำนวณใหม่ทุกวันทำการ`)); drawFind();
+    held.forEach((s) => { const g = get(s); if (g) st.append(row(s, g)); });
+    const now = window.VG && window.VG.spyNow, L = (V.log || []).map((x) => ({ x, k: stock(x.s) })).filter(({ x, k }) => k && x.spy && now && x.d < V.asOf).map(({ x, k }) => [k.price / x.p - 1, now / x.spy - 1]), av = (i) => (L.reduce((s, v) => s + v[i], 0) / L.length * 100).toFixed(1);
+    if (V.ok.length) st.append(el('p', 'pf-hint', `ผ่านงบและราคา ${V.ok.length} ตัว กำลังวัดผล: ${V.ok.join(' ')}${L.length ? ` เฉลี่ย ${av(0)}% ดัชนี ${av(1)}% ไม่รวมปันผล` : ''}`));
+    st.append(el('p', 'pf-hint', `งบจาก SEC และราคาปิด ${new Date(V.asOf + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })} ตรวจ ${V.n} บริษัท`)); drawFind();
   };
   const i = $('by-q'); if (i) i.addEventListener('input', () => { q = i.value; drawFind(); });
   let t = 0; const later = () => { clearTimeout(t); t = setTimeout(draw, 60); };
   ['vg:ready', 'vg:data', 'vg:view', 'vg:mix', 'vg:prefs'].forEach((k) => document.addEventListener(k, later));
-  document.addEventListener('vg:ready', load); window.VGBuy = { get, load, tag, draw }; later();
+  document.addEventListener('vg:ready', () => { load(); loadR(); }); window.VGBuy = { get, load, tag, draw, px, plan }; later();
 })();
