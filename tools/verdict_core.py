@@ -5,7 +5,10 @@ from datetime import date
 RULE = {"score": 70, "mos": 1 / 3, "lev": 3.0, "r": 0.09, "gmax": 0.05, "gt": 0.025, "n": 10, "sec": 2}
 TAG = {
     "cfo": ["NetCashProvidedByUsedInOperatingActivitiesContinuingOperations", "NetCashProvidedByUsedInOperatingActivities"],
-    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsToAcquireOtherPropertyPlantAndEquipment"],
+    # เงินลงทุน: ใช้ capex ถ้ามี ไม่มีใช้ capalt + capog (บริษัทน้ำมันแยกค่าขุดเจาะไว้อีกช่อง) ไม่มีเลย = ไม่ตัดสิน
+    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
+    "capalt": ["PaymentsToAcquireOtherPropertyPlantAndEquipment", "PaymentsToAcquireOtherProductiveAssets", "PaymentsForCapitalImprovements", "PaymentsForConstructionInProcess", "PaymentsToAcquireMachineryAndEquipment", "PaymentsForProceedsFromProductiveAssets"],
+    "capog": ["PaymentsToAcquireOilAndGasPropertyAndEquipment", "PaymentsToExploreAndDevelopOilAndGasProperties"],
     "sbc": ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"],
     "ni": ["NetIncomeLoss", "ProfitLoss"],
     "rev": ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueGoodsNet"],
@@ -101,7 +104,7 @@ def dcf(f, g):
 
 def base(F, day):
     """ตัวเลขจากงบล้วนๆ ไม่ใช้ราคา (เก็บไว้ใช้ซ้ำได้หลายวัน) หรือ (None, เหตุผล) ถ้างบไม่ครบ"""
-    t = {k: ttm(F.get(k), day) for k in ("cfo", "capex", "sbc", "ni", "rev", "op", "pre", "int", "da")}
+    t = {k: ttm(F.get(k), day) for k in ("cfo", "capex", "capalt", "capog", "sbc", "ni", "rev", "op", "pre", "int", "da")}
     a, s = inst(F.get("assets"), day), shares(F.get("sh"), day)
     if not (t["cfo"] and t["ni"] and t["rev"] and a and s and s[1] is not None):
         return None, "งบใน SEC ไม่ครบ"
@@ -111,15 +114,19 @@ def base(F, day):
     if abs(s[1]) > 0.3:
         return None, "จำนวนหุ้นเปลี่ยนมากผิดปกติ"
     x = lambda k: t[k][0] if t[k] and end - t[k][1] <= 100 else 0
-    fcf = t["cfo"][0] - x("capex")
+    live = lambda k: t[k] and end - t[k][1] <= 100
+    if not (live("capex") or live("capalt") or live("capog")):
+        return None, "ไม่มีตัวเลขเงินลงทุนใน SEC"
+    fcf = t["cfo"][0] - (x("capex") if live("capex") else x("capalt") + x("capog"))
     net = fcf - x("sbc")
     a0 = inst(F.get("assets"), day, a[1] - 365)
     r0 = ttm(F.get("rev"), day, t["rev"][1] - 350)
     if not a0 or not r0 or r0[0] <= 0 or t["rev"][0] <= 0:
         return None, "งบใน SEC ไม่ครบ"
-    ya, ca, sa, ra = (annuals(F.get(k), day) for k in ("cfo", "capex", "sbc", "rev"))
+    ya, ca, c2, c3, sa, ra = (annuals(F.get(k), day) for k in ("cfo", "capex", "capalt", "capog", "sbc", "rev"))
     near = lambda m, e: next((v for k, v in m.items() if abs(k - e) < 20), 0)
-    yrs = [v - near(ca, e) - near(sa, e) for e, v in sorted(ya.items())[-3:]]
+    cap = {e: near(ca, e) or near(c2, e) + near(c3, e) for e in ya}
+    yrs = [v - cap[e] - near(sa, e) for e, v in sorted(ya.items())[-3:] if cap[e]]
     es = sorted(ra)
     g = 0.0
     if len(es) >= 4 and ra[es[-4]] > 0 and ra[es[-1]] > 0:

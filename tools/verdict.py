@@ -12,8 +12,9 @@ from datetime import date
 from pathlib import Path
 
 try:
-    from tools import verdict_core as V
+    from tools import arena, verdict_core as V
 except ImportError:
+    import arena
     import verdict_core as V
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
@@ -104,6 +105,10 @@ def main(limit=140, vols=None):
     # จดตัวที่ผ่านครบทุกข้อพร้อมราคาและ S&P 500 วันแรกที่ผ่าน เพื่อวัดผลจริงต่อไป (เพิ่มอย่างเดียว)
     log = read("verdict.json").get("log", [])
     spy = (data.get("spy") or [{}])[-1].get("close")
+    try:
+        print("arena:", arena.update(M, rows, data["asOf"], spy))
+    except Exception as e:  # noqa: BLE001 - สนามพังต้องไม่ทำให้คำตัดสินหาย
+        print("arena:", type(e).__name__, e)
     seen = {(x["s"]) for x in log}
     log += [{"s": s, "d": data["asOf"], "p": rows[s]["price"], "spy": spy} for s in ok if s not in seen]
     (DOCS / "fund.json").write_text(json.dumps({"cik": {s: cik[s] for s in rows if s in cik}, "f": {s: f[s] for s in rows if s in f}}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
