@@ -18,12 +18,8 @@ GATES = (
 )
 
 
-def months(a, b):
-    return int(b[:4]) * 12 + int(b[5:7]) - int(a[:4]) * 12 - int(a[5:7])
-
-
-def watch(x, r, asof, spy):
-    """ปรับราคาสูงสุดและจุดขายของไม้ที่ยังถือ x["c"] = มูลค่าบริษัทวันก่อน ใช้แยกการแตกหุ้นออกจากราคาร่วงจริง"""
+def follow(x, r):
+    """ปรับราคาสูงสุดของไม้ที่ยังถือ x["c"] = มูลค่าบริษัทวันก่อน ใช้แยกการแตกหุ้นออกจากราคาร่วงจริง"""
     p, cap = r["price"], r.get("marketCapB")
     if x.get("l") and x.get("c") and cap:
         k = p / x["l"]
@@ -31,6 +27,21 @@ def watch(x, r, asof, spy):
             x["p"], x["top"] = round(x["p"] * k, 2), round(x["top"] * k, 2)
     x["top"] = max(x["top"], p)
     x["l"], x["c"] = p, cap or x.get("c")
+    return p
+
+
+def enrich(M, rows):
+    """เติมแรงราคา ระยะจากจุดสูงสุด เส้น 200 วัน และอันดับความผันผวน เฉพาะตัวที่ราคาครบ"""
+    F = {s: {**m, "m12": rows[s]["m12"], "hi": rows[s]["hi"], "ma": rows[s]["price"] / rows[s]["ma200"]}
+         for s, m in M.items() if rows[s].get("m12") is not None and rows[s].get("hi") and rows[s].get("ma200")}
+    vols = sorted(m["vol"] for m in F.values())
+    for m in F.values():
+        m["vr"] = bisect_left(vols, m["vol"]) / len(vols)
+    return F
+
+
+def watch(x, r, asof, spy):
+    p = follow(x, r)
     why = "หลุดจุดขาย" if p <= x["top"] * DROP else "ครบ 12 เดือน" if asof >= f"{int(x['d'][:4]) + 1}{x['d'][4:]}" else None
     if why:
         x["out"] = {"d": asof, "p": p, "spy": spy, "why": why}
@@ -45,12 +56,8 @@ def update(M, rows, asof, spy):
     for x in log:
         if x["s"] and "out" not in x and x["s"] in rows:
             watch(x, rows[x["s"]], asof, spy)
-    F = {s: {**m, "m12": rows[s]["m12"], "hi": rows[s]["hi"], "ma": rows[s]["price"] / rows[s]["ma200"]}
-         for s, m in M.items() if rows[s].get("m12") is not None and rows[s].get("hi") and rows[s].get("ma200")}
+    F = enrich(M, rows)
     if len(F) >= 200 and not (log and log[-1]["m"] >= month):  # ข้อมูลราคาไม่ครบ = ยังไม่เลือก ลองใหม่วันถัดไป
-        vols = sorted(m["vol"] for m in F.values())
-        for m in F.values():
-            m["vr"] = bisect_left(vols, m["vol"]) / len(vols)
         recent = (A["hist"] + [x["s"] for x in log])[-12:]
         count = {}
         for s in recent:

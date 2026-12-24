@@ -14,11 +14,12 @@
     if (!V) return null; const r = V.s[s], k = stock(s), W = AR && AR.log[AR.log.length - 1], Z = RA && RA.log[RA.log.length - 1];
     if (Z && Z.s === s && !Z.out) return { buy: false, win: true, why: `ซื้อได้ไม่เกิน ${usd(Z.p * 1.05)} ขายเมื่อต่ำกว่า ${usd(Z.top * 0.75)}` };
     if (W && W.s === s && r && r.fair) return { buy: false, win: true, why: `เข้าไม่เกิน ${usd(r.at)} ขายเมื่อถึง ${usd(r.fair * 1.2)}` };
+    const O = window.VGLists && window.VGLists.find(s); if (O) return { buy: false, win: true, n: O.n, why: O.why };
     if (!r) return k ? { buy: false, why: /การเงิน|อสังหา/.test(k.sector || '') ? 'ระบบยังตัดสินหุ้นการเงินและอสังหาฯ ไม่ได้' : 'ไม่มีงบให้ตรวจ' } : null;
     if (r.b) return PASS ? { buy: true, why: `ซื้อได้ไม่เกิน ${usd(r.at)}` } : { buy: false, ok: true, why: 'งบและราคาผ่าน แต่หุ้นกลุ่มนี้ยังไม่ชนะดัชนี' };
     return { buy: false, why: r.w.slice(0, 2).map((w) => (WHY[w] ? WHY[w](r) : w)).join(' · ') };
   };
-  const tag = (g) => el('span', 'tag by-tag ' + (g.buy || g.win ? 'buy' : 'skip'), g.win ? 'ผู้ชนะ' : g.buy ? 'ซื้อ' : 'ไม่ซื้อ');
+  const tag = (g) => el('span', 'tag by-tag ' + (g.buy || g.win ? 'buy' : 'skip'), g.win ? g.n || 'ผู้ชนะ' : g.buy ? 'ซื้อ' : 'ไม่ซื้อ');
   const row = (s, g) => { const k = stock(s), b = el(k ? 'button' : 'div', 'by-r'), a = el('div'); if (k) { b.type = 'button'; b.addEventListener('click', () => document.dispatchEvent(new CustomEvent('vg:open', { detail: s }))); }
     a.append(el('b', null, s), el('span', 'by-n', k ? ` ${k.name} ${usd(k.price)}` : ''), el('small', null, g.why)); b.append(a, tag(g)); return b; };
   const drawFind = () => {
@@ -97,7 +98,8 @@
     const b = $('by-ar'); if (!b) return; b.replaceChildren(); if (!AR || !AR.log.length) return; const race = RA && RA.log.length, kind = race && (window.VGPrefs ? window.VGPrefs.get('win1', {}) : {}).k !== 'value' ? 'race' : 'value', w = AR.log[AR.log.length - 1];
     b.append(head(`หุ้นผู้ชนะเดือน${MON((kind === 'race' ? RA.log[RA.log.length - 1] : w).m)}`));
     if (race) { const sg = el('div', 'seg by-seg'); sg.setAttribute('role', 'group'); sg.setAttribute('aria-label', 'เลือกแบบผู้ชนะ'); [['race', 'กึ่งซิ่ง'], ['value', 'ถูกและงบดี']].forEach(([k, n]) => { const q = el('button', null, n); q.type = 'button'; q.setAttribute('aria-pressed', String(k === kind)); q.addEventListener('click', () => { window.VGPrefs.set('win1', { k }); drawArena(X); const f = b.querySelector('[aria-pressed="true"]'); if (f) f.focus({ preventScroll: true }); }); sg.append(q); }); b.append(sg); }
-    if (kind === 'race') { drawRacer(b, X); return; }
+    const more = el('button', 'btn-line', 'ดูหุ้นหลายตัว แยกซิ่งกับถือยาว'); more.type = 'button'; more.addEventListener('click', () => window.VGNav && window.VGNav.open('invest', 'pick'));
+    if (kind === 'race') { drawRacer(b, X); b.append(more); return; }
     if (!w.s) { b.append(say('เดือนนี้ไม่มีหุ้นตัวไหนผ่านครบ เอาเงินส่วนนี้ไปซื้อดัชนีแทน')); return; }
     const k = stock(w.s), r = V.s[w.s] || {}, p = k ? k.price : null, at = r.at, sell = r.fair * 1.2;
     b.append(winHead(w.s, k));
@@ -157,5 +159,5 @@
   const i = $('by-q'); if (i) i.addEventListener('input', () => { q = i.value; drawFind(); });
   let t = 0; const later = () => { clearTimeout(t); t = setTimeout(draw, 60); };
   ['vg:ready', 'vg:data', 'vg:view', 'vg:mix', 'vg:prefs'].forEach((k) => document.addEventListener(k, later));
-  document.addEventListener('vg:ready', () => { load(); loadR(); }); window.VGBuy = { get, load, tag, draw, px, plan }; later();
+  document.addEventListener('vg:ready', () => { load(); loadR(); }); window.VGBuy = { get, load, tag, draw, px, plan, fair: (s) => (V && V.s[s] && V.s[s].fair != null ? V.s[s].fair : null), ui: { el, usd, baht, say, head, fold, steps, act, stock, held, mon: MON } }; later();
 })();

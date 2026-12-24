@@ -1483,7 +1483,10 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
 .by-z { display: flex; height: 32px; border-radius: 6px; overflow: hidden; font-size: 14px; font-weight: 600; } .by-z span { display: grid; place-items: center; min-width: 0; overflow: hidden; white-space: nowrap; } .by-z .buy { background: var(--jade-soft); color: var(--jade); } .by-z .hold { background: var(--slate-soft); color: var(--ink-2); } .by-z .sell { background: var(--ochre-soft); color: var(--ochre); } .by-z .bad { background: var(--brick-soft); color: var(--brick); }
 .by-zk { position: relative; height: 24px; margin-top: 4px; font-family: var(--num); font-size: 14px; color: var(--ink); } .by-zk span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .by-chk { margin: 14px 0 0; } .by-chk li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; } .by-chk b { white-space: nowrap; } .by-chk small { display: block; font-size: 14px; color: var(--ink-2); } .by-chk .tag { margin: 0; }
-.by-cmp { width: 100%; margin: 14px 0 6px; border-collapse: collapse; font-size: 15px; } .by-cmp th, .by-cmp td { padding: 8px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 400; } .by-cmp td { font-family: var(--num); font-weight: 600; } .by-cmp th:first-child { text-align: left; color: var(--ink-2); } .by-cmp tr:first-child th { border-top: 0; color: var(--ink-2); font-size: 14px; }
+.pk-l { list-style: none; margin: 14px 0 0; padding: 0; } .pk-i { border-top: 1px solid var(--line); } .pk-b { display: block; width: 100%; padding: 14px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; } button.pk-b { cursor: pointer; } @media (hover: hover) { button.pk-b:hover .pk-h b { text-decoration: underline; text-underline-offset: 3px; } }
+.pk-h { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; } .pk-h > span:first-child { min-width: 0; } .pk-h b { font-size: 18px; } .pk-h small { display: block; font-size: 14px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pk-h .by-tag { min-width: 72px; text-align: center; white-space: nowrap; }
+.pk-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; } .pk-g small { display: block; font-size: 13px; color: var(--ink-2); } .pk-g b { font-family: var(--num); font-size: 15px; font-weight: 600; word-spacing: -.3em; } .pk-n { display: block; margin-top: 8px; font-size: 14px; color: var(--ochre); }
+#by-ar > .btn-line { min-height: 44px; margin-top: 18px; } .by-cmp { width: 100%; margin: 14px 0 6px; border-collapse: collapse; font-size: 15px; } .by-cmp th, .by-cmp td { padding: 8px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 400; } .by-cmp td { font-family: var(--num); font-weight: 600; } .by-cmp th:first-child { text-align: left; color: var(--ink-2); } .by-cmp tr:first-child th { border-top: 0; color: var(--ink-2); font-size: 14px; }
 #by-out > .by-r:first-child { border-top: 0; } .by-find { display: block; margin-top: 18px; font-size: 15px; color: var(--ink-2); } .by-find .inp { width: 100%; margin-top: 4px; } .by-sh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; color: var(--ink-2); } .by-sh .by-tag { margin: 0; font-size: 14px; font-weight: 700; }
 .wn-seg { display: flex; flex-wrap: wrap; margin: 4px 0 10px; } .wn-seg button, #wn-g button { min-height: 40px; }
 .wn-chart { position: relative; margin: 14px 0 4px; } .wn-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
@@ -2023,6 +2026,12 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
   </div>
 <div id="view-port" hidden>
   <p class="pf-intro" data-sub="sum">บันทึกหุ้นที่ซื้อ เงินที่แลก และปันผลที่ได้ แล้วดูว่าพอร์ตโตแค่ไหน กำไรมาจากหุ้นหรือจากค่าเงิน ควรปรับสมดุลตัวไหน และจะถึงเป้าหมายเมื่อไหร่ ราคาที่ใช้คือราคาปิดล่าสุดที่อัปเดตทุกเช้า ถ้าไม่ล็อกอิน <b>ข้อมูลพอร์ตจะเก็บไว้ในเครื่องนี้เท่านั้น</b></p>
+
+  <section class="panel mx" id="pk" data-sub="pick">
+    <div class="sec-head"><h2>คัดหุ้น</h2></div>
+    <div id="pk-out"><div class="loading">กำลังโหลด…</div></div>
+    <p class="pf-hint">คำนวณจากกฎ ไม่ใช่คำแนะนำจากที่ปรึกษาที่มีใบอนุญาต คุณเป็นคนกดซื้อเองเสมอ</p>
+  </section>
 
   <section class="panel mx" id="by" data-sub="buy">
     <div class="sec-head"><h2>ซื้ออะไรดี</h2></div>
@@ -5191,7 +5200,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       ['flow', 'รายรับรายจ่าย', 'money', [['budget'], ['fixed', 'รับ-จ่ายประจำ', 'เงินเดือน รายรับประจำ และบิลที่ต้องจ่ายทุกเดือน', true]]],
       ['plan', 'แผนการเงิน', 'money', [['goals', 'เป้าหมายออม', 'เก็บเงินเพื่อเป้าหมายต่างๆ', true], ['emerg', 'เงินฉุกเฉิน', 'มีเงินพอใช้กี่เดือนถ้าไม่มีรายได้', false],
         ['debt', 'หนี้สิน', 'ยอดหนี้ และวิธีปิดหนี้ที่เสียดอกเบี้ยน้อย', false], ['retire', 'เกษียณ', 'ต้องมีเงินเท่าไหร่ถึงจะหยุดทำงานได้', false]]]],
-    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['buy', 'ซื้ออะไรดี', 'port', [['buy']]], ['mix', 'แผนหุ้น+เงินสด', 'port', [['mix'], ['mixbuy', 'ซื้ออะไรในส่วนหุ้น', 'กองดัชนีต้นทุนต่ำที่เทียบแล้ว', false], ['mixtool', 'ผลตรวจเครื่องมือเดิม', 'ทำไมสัญญาณเทรดและสัญญาณซื้อถูกเอาออก', false]]], ['win', 'หากำไร', 'port', [['win'], ['winrace', 'สนามแข่งสด', 'ทุกสินทรัพย์เทียบ S&P 500 อัปเดตทุกวัน', true], ['winways', 'ผลทดสอบ 34 วิธี', 'วิธีไหนชนะดัชนี วิธีไหนแพ้', false], ['winsat', 'ถ้าอยากเสี่ยงเพิ่ม', 'เพดานเงินและยอดที่อาจหายไป', false]]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
+    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['buy', 'ซื้ออะไรดี', 'port', [['buy']]], ['pick', 'คัดหุ้น', 'port', [['pick']]], ['mix', 'แผนหุ้น+เงินสด', 'port', [['mix'], ['mixbuy', 'ซื้ออะไรในส่วนหุ้น', 'กองดัชนีต้นทุนต่ำที่เทียบแล้ว', false], ['mixtool', 'ผลตรวจเครื่องมือเดิม', 'ทำไมสัญญาณเทรดและสัญญาณซื้อถูกเอาออก', false]]], ['win', 'หากำไร', 'port', [['win'], ['winrace', 'สนามแข่งสด', 'ทุกสินทรัพย์เทียบ S&P 500 อัปเดตทุกวัน', true], ['winways', 'ผลทดสอบ 34 วิธี', 'วิธีไหนชนะดัชนี วิธีไหนแพ้', false], ['winsat', 'ถ้าอยากเสี่ยงเพิ่ม', 'เพดานเงินและยอดที่อาจหายไป', false]]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
       ['find', 'หาหุ้น', 'scan', [['picks'], ['wd'], ['xs', 'ทิศทางโลกและสัญญาณเสริม', 'เศรษฐกิจ เงินไหลเข้ากลุ่มไหน ข่าว และหุ้นที่สัญญาณไปทางเดียวกัน', false], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', false], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
       ['sxp', 'หุ้นเทรด', 'scan', [['sx']]],
       ['gold', 'ทองถือยาว', 'scan', [['swing'], ['tport'], ['swlog', 'ซื้อตามจังหวะช่วยได้แค่ไหน', 'เทียบกับซื้อเท่ากันทุกวันย้อนหลังราว 6 ปี', false]]],
@@ -5205,7 +5214,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     biz: [['main', 'ภาพรวม', 'biz', [['today'], ['sum']]], ['shop', 'ขายออนไลน์', 'biz', [['ord'], ['cust', 'ลูกค้า', 'ใครซื้อบ่อย ซื้อรวมเท่าไหร่ ซื้อล่าสุดเมื่อไหร่', false], ['ads', 'โฆษณาและการทดลอง', 'ค่าโฆษณาคุ้มไหม และเปลี่ยนอะไรแล้วขายดีขึ้น', false]]], ['stock', 'สต็อกและต้นทุน', 'biz', [['mat'], ['prod']]], ['book', 'จดบัญชี', 'biz', [['add']]], ['docs', 'เอกสาร', 'biz', [['inv']]], ['tax', 'ภาษี', 'biz', [['tax']]]],
   };
   /* invest has many pages: a first row of 4 groups, then the pages of the chosen group */
-  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['mix', 'แผน', ['buy', 'mix', 'win']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp', 'xoi']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
+  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['mix', 'แผน', ['buy', 'mix', 'win']], ['stk', 'หุ้น', ['pick', 'mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp', 'xoi']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
   /* 2026-12-24: tools that failed the audit (see TOOLS in src/mix.js) are out of the menu; code, data and record pages stay.
      localStorage vg-oldtools = '1' (button on the plan page) brings them back on this device. */
   let OLDT = false; try { OLDT = localStorage.getItem('vg-oldtools') === '1'; } catch (e) { /* ignore */ }
@@ -5292,7 +5301,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       b.append(a, el('span', 'ivr-v ' + (cls || ''), val || ''), el('span', 'ivr-c', '›')); b.addEventListener('click', () => open('invest', page, grp)); return b; };
     const sec = (h) => { const d = el('div', 'ivo-sec'); d.append(el('h3', null, h)); box.append(d); return d; };
     let P = null; try { P = summary(); } catch (e) { /* not ready yet */ }
-    const X = window.VGMix ? window.VGMix.calc() : null; const s0 = sec('แผนเดือนนี้'); s0.append(row('ซื้ออะไรดี', 'เดือนนี้ซื้อกองไหน กี่บาท', 'ดู', '', 'buy'));
+    const X = window.VGMix ? window.VGMix.calc() : null; const s0 = sec('แผนเดือนนี้'); s0.append(row('ซื้ออะไรดี', 'เดือนนี้ซื้อกองไหน กี่บาท', 'ดู', '', 'buy'), row('คัดหุ้น', 'รายชื่อหุ้นซิ่งและหุ้นถือยาวของเดือนนี้ พร้อมจุดซื้อจุดขาย', 'ดู', '', 'pick'));
     s0.append(row('แผนหุ้น+เงินสด', X && !X.wait && X.total ? `เป้าหุ้น ${X.s.share}% · ${window.VGMix.line2(X)}` : 'ใส่เงินสดและเงินใหม่ของเดือน เพื่อดูยอดที่ต้องซื้อ', X && !X.wait && X.total ? window.VGMix.line(X) : 'เริ่มแผน', '', 'mix'), row('หากำไร', 'อะไรทำให้เงินโตมากสุด และสินทรัพย์ไหนกำลังชนะ', '', '', 'win'));
     const s1 = sec('หุ้น');
     if (!P || !P.n) s1.append(row('พอร์ตหุ้น', 'ยังไม่มีหุ้นในพอร์ต กดเพื่อบันทึกรายการแรก', '', '', 'log'));
@@ -6452,6 +6461,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
 /*OPTIONS*/
 /*SWING*/
 /*BUY*/
+/*LISTS*/
 /*MIX*/
 /*WIN*/
 /*WDCA*/

@@ -12,9 +12,10 @@ from datetime import date
 from pathlib import Path
 
 try:
-    from tools import arena, racer, verdict_core as V
+    from tools import arena, lists, racer, verdict_core as V
 except ImportError:
     import arena
+    import lists
     import racer
     import verdict_core as V
 
@@ -114,6 +115,10 @@ def main(limit=140, vols=None):
         print("racer:", racer.update(M, rows, data["asOf"], spy))
     except Exception as e:  # noqa: BLE001
         print("racer:", type(e).__name__, e)
+    try:
+        print("lists:", lists.update(M, rows, data["asOf"], spy))
+    except Exception as e:  # noqa: BLE001
+        print("lists:", type(e).__name__, e)
     seen = {(x["s"]) for x in log}
     log += [{"s": s, "d": data["asOf"], "p": rows[s]["price"], "spy": spy} for s in ok if s not in seen]
     (DOCS / "fund.json").write_text(json.dumps({"cik": {s: cik[s] for s in rows if s in cik}, "f": {s: f[s] for s in rows if s in f}}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
