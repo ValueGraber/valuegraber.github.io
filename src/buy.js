@@ -6,12 +6,13 @@
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const PASS = false, usd = (v) => '$' + (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const WHY = { 'แพง': (r) => (r.at > 0 ? `แพง ต้องลงมาถึง ${usd(r.at)}` : 'แพง เงินสดที่เหลือไม่พอรองรับราคา'), 'หนี้มาก': (r) => (r.lev == null ? 'หนี้มากเทียบกำไร' : `หนี้ ${r.lev} เท่าของกำไร (เกิน 3)`), 'ยอดขายลด': (r) => `ยอดขายลด ${Math.abs(r.rg)}%`, 'ขาดทุน': () => 'ขาดทุน', 'คุณภาพไม่ถึง': (r) => `คะแนนงบ ${r.sc} (ต้อง 70)` };
-  let AR = null, V = null, err = '', loading = false, q = '';
-  const load = () => { if (V || loading) return; loading = true; fetch('verdict.json?v=' + ((window.VG && window.VG.updated) || Date.now())).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { V = j; err = ''; return fetch('arena.json?v=' + V.asOf).then((r) => (r.ok ? r.json() : null)).then((a) => { AR = a; }).catch(() => {}); }).catch(() => { err = 'โหลดคำตัดสินไม่ได้ ลองเปิดใหม่อีกครั้ง'; }).finally(() => { loading = false; draw(); }); };
+  let RA = null, AR = null, V = null, err = '', loading = false, q = '';
+  const load = () => { if (V || loading) return; loading = true; fetch('verdict.json?v=' + ((window.VG && window.VG.updated) || Date.now())).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { V = j; err = ''; return fetch('arena.json?v=' + V.asOf).then((r) => (r.ok ? r.json() : null)).then((a) => { AR = a; return fetch('racer.json?v=' + V.asOf); }).then((r) => (r.ok ? r.json() : null)).then((a) => { RA = a; }).catch(() => {}); }).catch(() => { err = 'โหลดคำตัดสินไม่ได้ ลองเปิดใหม่อีกครั้ง'; }).finally(() => { loading = false; draw(); }); };
   const stock = (s) => (window.VG && window.VG.scan ? window.VG.scan.find((r) => r.symbol === s) : null);
   /* {buy, why} for one symbol, null when the data is not loaded or the symbol is unknown */
   const get = (s) => {
-    if (!V) return null; const r = V.s[s], k = stock(s), W = AR && AR.log[AR.log.length - 1];
+    if (!V) return null; const r = V.s[s], k = stock(s), W = AR && AR.log[AR.log.length - 1], Z = RA && RA.log[RA.log.length - 1];
+    if (Z && Z.s === s && !Z.out) return { buy: false, win: true, why: `ซื้อได้ไม่เกิน ${usd(Z.p * 1.05)} ขายเมื่อต่ำกว่า ${usd(Z.top * 0.75)}` };
     if (W && W.s === s && r && r.fair) return { buy: false, win: true, why: `เข้าไม่เกิน ${usd(r.at)} ขายเมื่อถึง ${usd(r.fair * 1.2)}` };
     if (!r) return k ? { buy: false, why: /การเงิน|อสังหา/.test(k.sector || '') ? 'ระบบยังตัดสินหุ้นการเงินและอสังหาฯ ไม่ได้' : 'ไม่มีงบให้ตรวจ' } : null;
     if (r.b) return PASS ? { buy: true, why: `ซื้อได้ไม่เกิน ${usd(r.at)}` } : { buy: false, ok: true, why: 'งบและราคาผ่าน แต่หุ้นกลุ่มนี้ยังไม่ชนะดัชนี' };
@@ -62,27 +63,48 @@
     if (over) l.append(say(`ขายออก ${baht(r.have - r.w * T)} ให้เหลือเท่าเป้า แล้วเอาไปซื้อกองที่ต่ำกว่าเป้า`));
     return l;
   };
-  /* price ruler of the monthly winner: buy zone, hold zone, sell zone, today's price */
-  const ruler = (p, at, sell) => {
-    const lo = Math.min(p, at) * 0.7, hi = Math.max(sell * 1.18, p * 1.05), x = (v) => (v - lo) / (hi - lo) * 100, d = el('div', 'by-ru');
-    d.setAttribute('role', 'img'); d.setAttribute('aria-label', `ราคาตอนนี้ ${usd(p)} ซื้อได้ไม่เกิน ${usd(at)} ขายเมื่อถึง ${usd(sell)}`);
+  /* price ruler: zones [label, class, end price], marks under the bar, today's price on top */
+  const ruler = (p, lo, hi, zones, say2) => {
+    const x = (v) => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)), d = el('div', 'by-ru'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `ราคาตอนนี้ ${usd(p)} ${say2}`);
     const now = el('div', 'by-now'); now.append(el('span', null, `ตอนนี้ ${usd(p)}`)); now.style.left = x(p) + '%'; now.classList.toggle('l', x(p) < 22); now.classList.toggle('r', x(p) > 78);
-    const z = el('div', 'by-z'); [['ซื้อได้', x(at), 'buy'], ['ถือไว้', x(sell) - x(at), 'hold'], ['ขาย', 100 - x(sell), 'sell']].forEach(([t, w, c]) => { const i = el('span', c, t); i.style.width = w + '%'; z.append(i); });
-    const k = el('div', 'by-zk'); [[at], [sell]].forEach(([v]) => { const i = el('span', null, usd(v)); i.style.left = x(v) + '%'; k.append(i); }); d.append(now, z, k); return d;
+    const z = el('div', 'by-z'), k = el('div', 'by-zk'); let a = lo; zones.forEach(([t, c, e], n) => { const i = el('span', c, t); i.style.width = x(e) - x(a) + '%'; z.append(i); a = e; if (n < zones.length - 1) { const m = el('span', null, usd(e)); m.style.left = x(e) + '%'; k.append(m); } }); d.append(now, z, k); return d;
+  };
+  const held = (s) => { try { const P = window.VGPort.summary(); return (P.vals[s] || 0) * (P.fx || 0); } catch (e) { return 0; } };
+  const room = (X, s, w) => (X && !X.wait && X.total ? ` ใส่ได้อีกไม่เกิน ${baht(Math.max(0, X.total * w - held(s)))} หรือ ${w * 100}% ของพอร์ต` : ` ไม่เกิน ${w * 100}% ของพอร์ต`);
+  const winHead = (s, k) => { const t = el(k ? 'button' : 'div', 'by-win'); if (k) { t.type = 'button'; t.addEventListener('click', () => document.dispatchEvent(new CustomEvent('vg:open', { detail: s }))); } t.append(el('strong', null, s), el('span', null, k ? k.name : ''), el('em', null, 'ดูข้อมูลหุ้น')); return t; };
+  const past = (log, sub) => { const old = log.slice(0, -1).filter((x) => x.s).reverse(); if (!old.length) return null; const u = el('ul', 'by-list'); old.forEach((x) => { const q = stock(x.s), z = x.out ? x.out.p : q && q.price; u.append(act(x.s, `${MON(x.m, { month: 'short' })} · ${x.out ? 'ขายแล้ว ' + x.out.why : sub(x)}`, z ? `${z >= x.p ? '+' : ''}${((z / x.p - 1) * 100).toFixed(0)}%` : '–')); }); return fold('ผู้ชนะเดือนก่อน', u); };
+  /* racy winner: docs/racer.json (tools/racer.py). Rules locked 24 Dec 2026; beat the index on average but not in more than half of the trades, so its result stays on screen. */
+  const drawRacer = (b, X) => {
+    const w = RA.log[RA.log.length - 1];
+    if (!w.s) { b.append(say('เดือนนี้ไม่มีหุ้นตัวไหนผ่านครบ เอาเงินส่วนนี้ไปซื้อดัชนีแทน')); return; }
+    const k = stock(w.s), p = k ? k.price : w.l, top = Math.max(w.top, p), stop = top * 0.75, at = w.p * 1.05, even = w.p / 0.75, end = `${+w.d.slice(0, 4) + 1}-${w.d.slice(5, 7)}`; b.append(winHead(w.s, k));
+    if (w.out) b.append(say(`ขายแล้วที่ ${usd(w.out.p)} เพราะ${w.out.why} (${w.out.p >= w.p ? '+' : ''}${((w.out.p / w.p - 1) * 100).toFixed(0)}%) รอตัวใหม่เดือนหน้า`, 'by-lead'));
+    else {
+      b.append(say(p <= stop ? 'ราคาหลุดจุดขายแล้ว ใครมีให้ขาย' : p <= at ? 'ราคายังอยู่ในช่วงซื้อ' : 'ราคาวิ่งเลยช่วงซื้อแล้ว ใครมีให้ถือ ใครไม่มีให้รอตัวใหม่', 'by-lead'));
+      const hi = Math.max(top, at) * 1.25, lo = Math.min(stop, p) * 0.8; b.append(ruler(p, lo, hi, stop < at ? [['ขาย', 'bad', stop], ['ซื้อได้', 'buy', at], ['ถือไว้', 'hold', hi]] : [['ขาย', 'bad', stop], ['ถือไว้', 'hold', hi]], `ขายเมื่อต่ำกว่า ${usd(stop)} ซื้อได้ไม่เกิน ${usd(at)}`));
+      b.append(steps([
+        ['ซื้อ', `เมื่อราคาไม่เกิน ${usd(at)} (${thb(at)})${room(X, w.s, 0.05)}`],
+        ['ถือ', `ได้นานสุดถึง${MON(end)} เว็บเช็กจุดขายให้ทุกวันหลังตลาดปิด`],
+        ['ล็อกกำไร', `จุดขายขยับขึ้นตามราคาสูงสุด ห่าง 25% เสมอ ${stop >= w.p ? 'ตอนนี้จุดขายสูงกว่าราคาที่เลือกแล้ว' : `ถ้าราคาขึ้นถึง ${usd(even)} จุดขายจะเท่าทุน`}`],
+        ['ขาย', `ขายทั้งหมดเมื่อราคาปิดต่ำกว่า ${usd(stop)} (${thb(stop)}) หรือครบ 12 เดือน อย่างไหนถึงก่อน`],
+      ]));
+    }
+    b.append(say('ลองย้อนหลัง 154 ไม้ ได้กำไร 60 ใน 100 ไม้ ชนะดัชนี 49 ใน 100 ไม้ เฉลี่ยเหนือดัชนี 2–8% ต่อไม้แล้วแต่วันที่เลือก ไม้แย่สุดลง 30% จึงใช้แค่เงินส่วนเล็ก'));
+    b.append(fold('ทำไมตัวนี้ชนะ', say(`ลงสนาม ${w.n[0]} ตัว เหลือที่มีกำไรและหนี้ไม่หนัก ${w.n[1]} ยอดขายโตเกิน 10% ${w.n[2]} ราคาอยู่ขาขึ้น ${w.n[3]} แกว่งแรงพอดี ${w.n[4]} แล้วเลือกตัวที่ราคาวิ่งแรงสุดใน 12 เดือน (${w.m12 > 0 ? '+' : ''}${w.m12}% ไม่นับเดือนล่าสุด) ยอดขายโต ${w.rg}% หนี้ ${w.lev} เท่าของกำไร`), say('ไม่ซ้ำผู้ชนะ 12 เดือนก่อน และไม่เกิน 3 ตัวต่อหมวด ผลย้อนหลังไม่มีหุ้นที่ถูกถอดออกจาก S&P 500 ไปแล้ว ของจริงจึงอาจแย่กว่านี้'), say('ถ้าข่าวร้ายออกตอนตลาดปิด ราคาอาจเปิดต่ำกว่าจุดขายมาก ขาดทุนจึงเกิน 25% ได้')));
+    const o = past(RA.log, (x) => `ถืออยู่ ขายเมื่อต่ำกว่า ${usd(x.top * 0.75)}`); if (o) b.append(o);
   };
   const drawArena = (X) => {
-    const b = $('by-ar'); if (!b) return; b.replaceChildren(); if (!AR || !AR.log.length) return; const w = AR.log[AR.log.length - 1];
-    b.append(head(`หุ้นผู้ชนะเดือน${MON(w.m)}`));
+    const b = $('by-ar'); if (!b) return; b.replaceChildren(); if (!AR || !AR.log.length) return; const race = RA && RA.log.length, kind = race && (window.VGPrefs ? window.VGPrefs.get('win1', {}) : {}).k !== 'value' ? 'race' : 'value', w = AR.log[AR.log.length - 1];
+    b.append(head(`หุ้นผู้ชนะเดือน${MON((kind === 'race' ? RA.log[RA.log.length - 1] : w).m)}`));
+    if (race) { const sg = el('div', 'seg by-seg'); sg.setAttribute('role', 'group'); sg.setAttribute('aria-label', 'เลือกแบบผู้ชนะ'); [['race', 'กึ่งซิ่ง'], ['value', 'ถูกและงบดี']].forEach(([k, n]) => { const q = el('button', null, n); q.type = 'button'; q.setAttribute('aria-pressed', String(k === kind)); q.addEventListener('click', () => { window.VGPrefs.set('win1', { k }); drawArena(X); const f = b.querySelector('[aria-pressed="true"]'); if (f) f.focus({ preventScroll: true }); }); sg.append(q); }); b.append(sg); }
+    if (kind === 'race') { drawRacer(b, X); return; }
     if (!w.s) { b.append(say('เดือนนี้ไม่มีหุ้นตัวไหนผ่านครบ เอาเงินส่วนนี้ไปซื้อดัชนีแทน')); return; }
     const k = stock(w.s), r = V.s[w.s] || {}, p = k ? k.price : null, at = r.at, sell = r.fair * 1.2;
-    const t = el(k ? 'button' : 'div', 'by-win'); if (k) { t.type = 'button'; t.addEventListener('click', () => document.dispatchEvent(new CustomEvent('vg:open', { detail: w.s }))); }
-    t.append(el('strong', null, w.s), el('span', null, k ? k.name : ''), el('em', null, 'ดูข้อมูลหุ้น')); b.append(t);
+    b.append(winHead(w.s, k));
     if (!(at > 0 && p)) { b.append(say(`ตอนนี้ยังไม่ซื้อ: ${r.w ? r.w.join(' · ') : 'ไม่มีข้อมูลงบ'}`)); return; }
-    b.append(say(p <= at ? 'ราคายังอยู่ในช่วงซื้อ' : p < sell ? 'ราคาเลยช่วงซื้อแล้ว ใครมีให้ถือ ใครไม่มีให้รอ' : 'ราคาถึงจุดขายแล้ว ใครมีให้ขาย', 'by-lead'), ruler(p, at, sell));
-    let have = 0; try { const P = window.VGPort.summary(); have = (P.vals[w.s] || 0) * (P.fx || 0); } catch (e) { /* not ready */ }
-    const cap = X && !X.wait && X.total ? Math.max(0, X.total * 0.1 - have) : null;
+    b.append(say(p <= at ? 'ราคายังอยู่ในช่วงซื้อ' : p < sell ? 'ราคาเลยช่วงซื้อแล้ว ใครมีให้ถือ ใครไม่มีให้รอ' : 'ราคาถึงจุดขายแล้ว ใครมีให้ขาย', 'by-lead'), ruler(p, Math.min(p, at) * 0.7, Math.max(sell * 1.18, p * 1.05), [['ซื้อได้', 'buy', at], ['ถือไว้', 'hold', sell], ['ขาย', 'sell', Math.max(sell * 1.18, p * 1.05)]], `ซื้อได้ไม่เกิน ${usd(at)} ขายเมื่อถึง ${usd(sell)}`));
     b.append(steps([
-      ['ซื้อ', `เมื่อราคาไม่เกิน ${usd(at)} (${thb(at)})${cap == null ? ' ไม่เกิน 10% ของพอร์ต' : ` ใส่ได้อีกไม่เกิน ${baht(cap)} หรือ 10% ของพอร์ต`}`],
+      ['ซื้อ', `เมื่อราคาไม่เกิน ${usd(at)} (${thb(at)})${room(X, w.s, 0.1)}`],
       ['ถือ', `ได้นานสุดถึง${MON(`${+w.m.slice(0, 4) + 5}-${w.m.slice(5)}`)} เช็กเดือนละครั้ง ราคาตกอย่างเดียวไม่ต้องขาย`],
       ['ขายทำกำไร', `ขายทั้งหมดเมื่อราคาถึง ${usd(sell)} (${thb(sell)}) หรือ ${sell >= p ? '+' : ''}${((sell / p - 1) * 100).toFixed(0)}% จากราคาตอนนี้`],
       ['ขายหนี', 'ขายทั้งหมดเมื่องบข้อใดข้อหนึ่งด้านล่างพัง ไม่ต้องรอราคา'],
@@ -91,7 +113,7 @@
     ck('กำไรทั้งปี', 'ขายเมื่อขาดทุน', loss ? 'ขาดทุน' : 'มีกำไร', loss); ck('หนี้เทียบกำไร', 'ขายเมื่อเกิน 4 เท่า', r.lev == null ? 'ไม่มีข้อมูล' : `${r.lev} เท่า`, r.lev == null || r.lev > 4); ck('ยอดขายเทียบปีก่อน', 'ขายเมื่อลดเกิน 10%', `${r.rg > 0 ? '+' : ''}${r.rg}%`, r.rg < -10); b.append(c);
     b.append(say('ลองย้อนหลัง 173 เดือน เงิน 1 บาทโตเป็น 2.97 บาท ดัชนีได้ 3.01 บาท คือยังไม่ชนะดัชนี จึงใช้แค่เงินส่วนเล็ก'));
     b.append(fold('ทำไมตัวนี้ชนะ', say(`ลงสนาม ${w.n[0]} ตัว เหลือที่มีกำไร ${w.n[1]} ยอดขายไม่ลด ${w.n[2]} หนี้ไม่หนัก ${w.n[3]} ราคาถูกกว่ามูลค่าเกิน 25% ${w.n[4]} แล้วเลือกตัวที่คะแนนงบสูงสุด มูลค่าที่คำนวณได้คือ ${usd(r.fair)}`), say('ผู้ชนะที่ถือครบ 3 ปีชนะดัชนี 42 ใน 100 ตัว ตัวแย่สุดลง 51%')));
-    const old = AR.log.slice(0, -1).filter((x) => x.s).reverse(); if (old.length) { const u = el('ul', 'by-list'); old.forEach((x) => { const q = stock(x.s), z = x.out ? x.out.p : q && q.price; u.append(act(x.s, `${MON(x.m, { month: 'short' })} · ${x.out ? 'ขายแล้ว ' + x.out.why : 'ถืออยู่'}`, z ? `${z >= x.p ? '+' : ''}${((z / x.p - 1) * 100).toFixed(0)}%` : '–')); }); b.append(fold('ผู้ชนะเดือนก่อน', u)); }
+    const o = past(AR.log, () => 'ถืออยู่'); if (o) b.append(o);
   };
   const mode = () => (window.VGPrefs ? window.VGPrefs.get('buy', {}) : {}).mode || '';
   const draw = () => {

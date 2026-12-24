@@ -107,6 +107,7 @@ def price_stats(symbols):
             try:
                 df = yf.download(chunk, period="1y", interval="1d", auto_adjust=False, progress=False, threads=True, group_by="column")
                 close = df["Close"] if isinstance(df.columns, pd.MultiIndex) else df[["Close"]].rename(columns={"Close": chunk[0]})
+                adj = df["Adj Close"] if isinstance(df.columns, pd.MultiIndex) and "Adj Close" in df else None
                 break
             except Exception as e:  # noqa: BLE001
                 log(f"ดึงราคาชุด {i} ไม่สำเร็จ (ครั้งที่ {attempt + 1}):", e)
@@ -117,6 +118,7 @@ def price_stats(symbols):
             if t not in close:
                 continue
             c = close[t].dropna()
+            a = adj[t].dropna() if adj is not None and t in adj else c  # ราคารวมปันผล
             if len(c) < 30:  # หุ้นเข้าตลาดใหม่: มีแค่ราคา ส่วนเส้นค่าเฉลี่ยรอให้ข้อมูลพอก่อน
                 if len(c):
                     out[t] = {"price": rnd(c.iloc[-1]), "asOf": c.index[-1].strftime("%Y-%m-%d"), "ma50": None, "ma200": None,
@@ -129,6 +131,8 @@ def price_stats(symbols):
                 "ma200": rnd(c.tail(200).mean()),
                 "rsi": rnd(rsi14(c)),
                 "change52w": rnd((c.iloc[-1] / c.iloc[0] - 1) * 100),
+                "m12": rnd(a.iloc[-22] / a.iloc[0] - 1, 4) if len(a) >= 240 else None,  # แรงราคา 12 เดือนเว้นเดือนล่าสุด ใช้ใน tools/racer.py
+                "hi": rnd(a.iloc[-1] / a.max(), 4) if len(a) >= 240 else None,  # เทียบจุดสูงสุด 52 สัปดาห์
                 "vol": rnd(c.pct_change().std() * 252 ** 0.5, 4) if len(c) >= 240 else None,  # ใช้ใน tools/verdict.py
             }
         time.sleep(2)
