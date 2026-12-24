@@ -1470,6 +1470,17 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
 .mx-t { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; } .mx-t:first-child { border-top: 0; }
 .mx-t b { font-weight: 600; } .mx-t span { color: var(--ink-2); }
 #mx-old { margin-top: 12px; }
+.wn-seg { display: flex; flex-wrap: wrap; margin: 4px 0 10px; } .wn-seg button, #wn-g button { min-height: 40px; }
+.wn-chart { position: relative; margin: 14px 0 4px; } .wn-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.wn-grid { stroke: var(--line); stroke-width: 1; } .wn-band { fill: var(--accent); opacity: .16; } .wn-mid { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.wn-paid { fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 5 5; } .wn-cross { stroke: var(--ink-3); stroke-width: 1; } .wn-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.wn-ax { fill: var(--ink-2); font-size: 13px; } .wn-lab { fill: var(--ink-2); font-size: 14px; } .wn-lab.b { fill: var(--ink); font-weight: 700; }
+.wn-tip { position: absolute; top: 0; pointer-events: none; display: grid; gap: 1px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 6px; font-size: 14px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .14); } .wn-tip[hidden] { display: none; }
+.wn-tab summary { cursor: pointer; font-size: 15px; color: var(--ink-2); min-height: 40px; display: flex; align-items: center; } .wn-tab table { width: 100%; border-collapse: collapse; font-size: 14px; font-feature-settings: "tnum"; } .wn-tab th, .wn-tab td { text-align: right; padding: 5px 4px; border-top: 1px solid var(--line); } .wn-tab th:first-child, .wn-tab td:first-child { text-align: left; }
+.wn-h { font-size: 19px; margin: 20px 0 2px; } .wn-l { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; } .wn-lh { display: flex; justify-content: space-between; gap: 12px; } .wn-lh b { white-space: nowrap; font-feature-settings: "tnum"; } .wn-l small { color: var(--ink-2); font-size: 13px; }
+.wn-lb { height: 8px; margin: 6px 0 4px; } .wn-lb i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--accent); } .wn-l.neg .wn-lb i { background: var(--brick); }
+.wn-r { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; } .wn-r.me { background: var(--accent-soft); margin: 0 -8px; padding: 9px 8px; border-radius: 6px; } .wn-r small { display: block; color: var(--ink-2); font-size: 13px; } .wn-rv { text-align: right; white-space: nowrap; font-feature-settings: "tnum"; } .wn-rv b.pos { color: var(--jade); } .wn-rv b.neg { color: var(--brick); }
+.wn-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 13px; font-weight: 500; background: var(--line); color: var(--ink) !important; white-space: nowrap; } .wn-tag.near { background: var(--ochre-soft); } .wn-tag.watch { background: var(--accent-soft); }
 </style>
 </head>
 <body>
@@ -2024,6 +2035,30 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
     <p class="mx-lead">ตรวจ 24 ธ.ค. 2569 ด้วยสูตรเดิมของเว็บและหักต้นทุนจริง ไม่มีเครื่องมือไหนผ่านเกณฑ์ จึงเอาออกจากเมนู ข้อมูลที่จดไว้ไม่ถูกลบ</p>
     <div id="mx-tools"></div>
     <button type="button" class="btn-line" id="mx-old"></button>
+  </section>
+  <section class="panel mx" id="wn" data-sub="win">
+    <div class="sec-head"><h2>หากำไรให้มากสุด</h2></div>
+    <p class="mx-lead">ทดสอบ 34 วิธีจากหุ้น ทอง คริปโต ออปชั่น และเลเวอเรจ หลังหักต้นทุน ไม่มีวิธีไหนผ่านครบทุกข้อ กองดัชนีต้นทุนต่ำจึงยังเป็นแกน หน้านี้บอกว่าอะไรทำให้เงินโตมากสุดจริง</p>
+    <div class="pf-form f2 mx-form">
+      <label>เงินลงทุนตอนนี้ (บาท) <input class="inp" id="wn-start" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>ลงต่อเดือน (บาท) <input class="inp" id="wn-add" type="number" step="any" min="0" inputmode="decimal" placeholder="1,000"></label>
+      <label>อีกกี่ปี <input class="inp" id="wn-years" type="number" step="1" min="1" max="40" inputmode="numeric" placeholder="15"></label>
+      <label>เป้าหมาย (บาท) <input class="inp" id="wn-target" type="number" step="any" min="0" inputmode="decimal" placeholder="1,000,000"></label>
+    </div>
+    <div class="mx-row"><span class="mx-k">หุ้นโตปีละ [สมมติฐาน]</span><div class="seg" id="wn-g" role="group" aria-label="หุ้นโตปีละกี่เปอร์เซ็นต์"></div></div>
+    <p class="pf-hint">เว้นเงินลงทุนตอนนี้ว่างไว้ ระบบจะใช้พอร์ตและเงินสดของแผน</p>
+    <div class="mx-out" id="wn-out" aria-live="polite"></div>
+    <p class="pf-hint">จำลอง 2,000 ครั้งจากผลตอบแทนจริงของหุ้นสหรัฐตั้งแต่ปี 2470 ปรับให้โตตามที่เลือก เงินสดได้ปีละ 1.6% ค่าธรรมเนียม 0.1% ยังไม่หักภาษีและค่าแลกเงิน เป็นการประมาณ ไม่ใช่การทำนายหรือคำแนะนำการลงทุน</p>
+  </section>
+  <section class="panel mx" data-sub="winrace"><div id="wn-race"></div></section>
+  <section class="panel mx" data-sub="winways">
+    <p class="mx-lead">ตรวจ 24 ธ.ค. 2569 ล็อกเกณฑ์ก่อนเห็นผล ต้องชนะทั้งช่วงเก่าและช่วงใหม่ ชนะนอกสหรัฐ ชนะแม้ต้นทุนเป็นสองเท่า และกองจริงต้องชนะ S&amp;P 500 ตัวเลขเป็นดอลลาร์ ก่อนภาษี</p>
+    <div id="wn-ways"></div>
+    <p class="pf-hint">ยังไม่ครบ = ชนะบางข้อ · น่าติดตาม = ชนะตั้งแต่เปิดกอง แต่เลือกมาเพราะรู้ผลแล้ว ใช้เป็นหลักฐานไม่ได้ · ที่มา: Kenneth French Data Library, Yahoo Finance, Binance</p>
+  </section>
+  <section class="panel mx" data-sub="winsat">
+    <div id="wn-sat"></div>
+    <p class="pf-hint">ทั้งหมดนี้ไม่ผ่านเกณฑ์และไม่อยู่ในแผน ใช้เฉพาะเงินที่เสียได้ทั้งก้อน หลังมีเงินฉุกเฉินครบแล้ว ถ้าลงแล้วอย่าเติมเมื่อขาดทุน</p>
   </section>
 
   <div class="strip" id="pf-strip" data-sub="sum hold">
@@ -5119,7 +5154,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       ['flow', 'รายรับรายจ่าย', 'money', [['budget'], ['fixed', 'รับ-จ่ายประจำ', 'เงินเดือน รายรับประจำ และบิลที่ต้องจ่ายทุกเดือน', true]]],
       ['plan', 'แผนการเงิน', 'money', [['goals', 'เป้าหมายออม', 'เก็บเงินเพื่อเป้าหมายต่างๆ', true], ['emerg', 'เงินฉุกเฉิน', 'มีเงินพอใช้กี่เดือนถ้าไม่มีรายได้', false],
         ['debt', 'หนี้สิน', 'ยอดหนี้ และวิธีปิดหนี้ที่เสียดอกเบี้ยน้อย', false], ['retire', 'เกษียณ', 'ต้องมีเงินเท่าไหร่ถึงจะหยุดทำงานได้', false]]]],
-    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['mix', 'แผนหุ้น+เงินสด', 'port', [['mix'], ['mixbuy', 'ซื้ออะไรในส่วนหุ้น', 'กองดัชนีต้นทุนต่ำที่เทียบแล้ว', false], ['mixtool', 'ผลตรวจเครื่องมือเดิม', 'ทำไมสัญญาณเทรดและสัญญาณซื้อถูกเอาออก', false]]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
+    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['mix', 'แผนหุ้น+เงินสด', 'port', [['mix'], ['mixbuy', 'ซื้ออะไรในส่วนหุ้น', 'กองดัชนีต้นทุนต่ำที่เทียบแล้ว', false], ['mixtool', 'ผลตรวจเครื่องมือเดิม', 'ทำไมสัญญาณเทรดและสัญญาณซื้อถูกเอาออก', false]]], ['win', 'หากำไร', 'port', [['win'], ['winrace', 'สนามแข่งสด', 'ทุกสินทรัพย์เทียบ S&P 500 อัปเดตทุกวัน', true], ['winways', 'ผลทดสอบ 34 วิธี', 'วิธีไหนชนะดัชนี วิธีไหนแพ้', false], ['winsat', 'ถ้าอยากเสี่ยงเพิ่ม', 'เพดานเงินและยอดที่อาจหายไป', false]]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
       ['find', 'หาหุ้น', 'scan', [['picks'], ['wd'], ['xs', 'ทิศทางโลกและสัญญาณเสริม', 'เศรษฐกิจ เงินไหลเข้ากลุ่มไหน ข่าว และหุ้นที่สัญญาณไปทางเดียวกัน', false], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', false], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
       ['sxp', 'หุ้นเทรด', 'scan', [['sx']]],
       ['gold', 'ทองถือยาว', 'scan', [['swing'], ['tport'], ['swlog', 'ซื้อตามจังหวะช่วยได้แค่ไหน', 'เทียบกับซื้อเท่ากันทุกวันย้อนหลังราว 6 ปี', false]]],
@@ -5133,7 +5168,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     biz: [['main', 'ภาพรวม', 'biz', [['today'], ['sum']]], ['shop', 'ขายออนไลน์', 'biz', [['ord'], ['cust', 'ลูกค้า', 'ใครซื้อบ่อย ซื้อรวมเท่าไหร่ ซื้อล่าสุดเมื่อไหร่', false], ['ads', 'โฆษณาและการทดลอง', 'ค่าโฆษณาคุ้มไหม และเปลี่ยนอะไรแล้วขายดีขึ้น', false]]], ['stock', 'สต็อกและต้นทุน', 'biz', [['mat'], ['prod']]], ['book', 'จดบัญชี', 'biz', [['add']]], ['docs', 'เอกสาร', 'biz', [['inv']]], ['tax', 'ภาษี', 'biz', [['tax']]]],
   };
   /* invest has many pages: a first row of 4 groups, then the pages of the chosen group */
-  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['mix', 'แผน', ['mix']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp', 'xoi']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
+  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['mix', 'แผน', ['mix', 'win']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp', 'xoi']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
   /* 2026-12-24: tools that failed the audit (see TOOLS in src/mix.js) are out of the menu; code, data and record pages stay.
      localStorage vg-oldtools = '1' (button on the plan page) brings them back on this device. */
   let OLDT = false; try { OLDT = localStorage.getItem('vg-oldtools') === '1'; } catch (e) { /* ignore */ }
@@ -5221,7 +5256,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     const sec = (h) => { const d = el('div', 'ivo-sec'); d.append(el('h3', null, h)); box.append(d); return d; };
     let P = null; try { P = summary(); } catch (e) { /* not ready yet */ }
     const X = window.VGMix ? window.VGMix.calc() : null; const s0 = sec('แผนเดือนนี้');
-    s0.append(row('แผนหุ้น+เงินสด', X && !X.wait && X.total ? `เป้าหุ้น ${X.s.share}% · ${window.VGMix.line2(X)}` : 'ใส่เงินสดและเงินใหม่ของเดือน เพื่อดูยอดที่ต้องซื้อ', X && !X.wait && X.total ? window.VGMix.line(X) : 'เริ่มแผน', '', 'mix'));
+    s0.append(row('แผนหุ้น+เงินสด', X && !X.wait && X.total ? `เป้าหุ้น ${X.s.share}% · ${window.VGMix.line2(X)}` : 'ใส่เงินสดและเงินใหม่ของเดือน เพื่อดูยอดที่ต้องซื้อ', X && !X.wait && X.total ? window.VGMix.line(X) : 'เริ่มแผน', '', 'mix'), row('หากำไร', 'อะไรทำให้เงินโตมากสุด และสินทรัพย์ไหนกำลังชนะ', '', '', 'win'));
     const s1 = sec('หุ้น');
     if (!P || !P.n) s1.append(row('พอร์ตหุ้น', 'ยังไม่มีหุ้นในพอร์ต กดเพื่อบันทึกรายการแรก', '', '', 'log'));
     else {
@@ -6380,6 +6415,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
 /*OPTIONS*/
 /*SWING*/
 /*MIX*/
+/*WIN*/
 /*WDCA*/
 /*XSIG*/
 /*GTRADE*/

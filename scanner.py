@@ -372,6 +372,13 @@ def main():
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     log(f"เขียน {OUT} แล้ว ({len(rows)} ตัว ราคา ณ {data['asOf']})")
 
+    if not live:  # สนามแข่งสดทุกสินทรัพย์ (docs/race.json) ล้มเหลวได้ ไม่กระทบราคา
+        try:
+            from tools import race
+            race.main()
+        except Exception as e:  # noqa: BLE001
+            log("race:", type(e).__name__, e)
+
     hist = weekly_history([r["symbol"] for r in rows])
     if hist:
         HIST.write_text(json.dumps(hist, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
