@@ -1453,6 +1453,23 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
   #pick-list .row .mos { font-size: 17px; } #pick-list .row .mos small { font-size: 11px; }
   #pick-list .row .score { width: 44px; height: 40px; font-size: 16px; }
 }
+/* invest: stock + cash plan */
+.mx + .mx { margin-top: 12px; }
+.mx-lead { font-size: 15px !important; color: var(--ink-2); max-width: 62ch; }
+.mx-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 4px; }
+.mx-k { font-size: 15px; color: var(--ink-2); }
+#mx-share { display: flex; flex-wrap: wrap; } #mx-share button { min-height: 40px; font-family: var(--num); }
+.mx-form { margin: 14px 0 6px; }
+.mx-chk { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 8px 0 14px; min-height: 40px; }
+.mx-out { border-top: 1px solid var(--line); padding-top: 14px; }
+.mx-big { font-size: 26px; font-weight: 700; line-height: 1.3; font-feature-settings: "tnum"; }
+.panel p.mx-sub { font-size: 17px; margin: 2px 0 12px; color: var(--ink); }
+.mx-bar { position: relative; height: 12px; border-radius: 6px; background: var(--line); margin: 0 0 10px; }
+.mx-bar i { display: block; height: 100%; border-radius: 6px; background: var(--accent); }
+.mx-bar u { position: absolute; top: -4px; width: 2px; height: 20px; background: var(--ink); }
+.mx-t { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; } .mx-t:first-child { border-top: 0; }
+.mx-t b { font-weight: 600; } .mx-t span { color: var(--ink-2); }
+#mx-old { margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -1489,12 +1506,12 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
   <div class="h-tray" id="h-tray" hidden></div>
   <div class="home-grid">
     <article class="hcard" id="hc-nw"><header><h3>ทรัพย์สินหลังหักหนี้</h3><button type="button" class="hlink" data-go="money:nw">ดูทั้งหมด →</button></header><div class="hbody" id="h-nw"></div></article>
-    <article class="hcard tall" id="hc-picks"><header><h3>น่าซื้อสะสม</h3><button type="button" class="hlink" data-go="scan:picks">ดูทั้งหมด →</button></header><div class="hbody" id="h-picks"></div></article>
+    <article class="hcard tall" id="hc-picks"><header><h3>แผนหุ้น+เงินสด</h3><button type="button" class="hlink" data-go="port:mix">เปิดแผน →</button></header><div class="hbody" id="h-picks"></div></article>
     <article class="hcard" id="hc-port"><header><h3>พอร์ตหุ้น</h3><button type="button" class="hlink" data-go="port:sum">เปิดพอร์ต →</button></header><div class="hbody" id="h-port"></div></article>
     <article class="hcard" id="hc-budget"><header><h3>งบรายจ่ายเดือนนี้</h3><button type="button" class="hlink" data-go="money:budget">จดรายจ่าย →</button></header><div class="hbody" id="h-budget"></div></article>
     <article class="hcard" id="hc-cal"><header><h3>ใกล้ถึงกำหนด</h3><button type="button" class="hlink" data-go="money:fixed">รับ-จ่ายประจำ →</button></header><div class="hbody" id="h-cal"></div></article>
     <article class="hcard" id="hc-market"><header><h3>ตลาดวันนี้</h3><button type="button" class="hlink" data-go="scan:market">ดูตลาด →</button></header><div class="hbody" id="h-market"></div></article>
-    <article class="hcard" id="hc-today"><header><h3>อะไรเปลี่ยนวันนี้</h3><button type="button" class="hlink" data-go="scan:picks">ดูสรุป →</button></header><div class="hbody" id="h-today"></div></article>
+    <article class="hcard" id="hc-today"><header><h3>อะไรเปลี่ยนวันนี้</h3><button type="button" class="hlink" data-go="scan:market">ดูสรุป →</button></header><div class="hbody" id="h-today"></div></article>
     <article class="hcard" id="hc-goal"><header><h3>เป้าหมายการลงทุน</h3><button type="button" class="hlink" data-go="port:grow">ดูแผน →</button></header><div class="hbody" id="h-goal"></div></article>
     <article class="hcard" id="hc-biz"><header><h3>ธุรกิจเดือนนี้</h3><button type="button" class="hlink" data-go="biz:sum">เปิดธุรกิจ →</button></header><div class="hbody" id="h-biz"></div></article>
     <article class="hcard" id="hc-left"><header><h3>เงินที่ยังใช้ได้เดือนนี้</h3><button type="button" class="hlink" data-go="money:budget">จดรายการ →</button></header><div class="hbody" id="h-left"></div></article>
@@ -1980,6 +1997,34 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
   </div>
 <div id="view-port" hidden>
   <p class="pf-intro" data-sub="sum">บันทึกหุ้นที่ซื้อ เงินที่แลก และปันผลที่ได้ แล้วดูว่าพอร์ตโตแค่ไหน กำไรมาจากหุ้นหรือจากค่าเงิน ควรปรับสมดุลตัวไหน และจะถึงเป้าหมายเมื่อไหร่ ราคาที่ใช้คือราคาปิดล่าสุดที่อัปเดตทุกเช้า ถ้าไม่ล็อกอิน <b>ข้อมูลพอร์ตจะเก็บไว้ในเครื่องนี้เท่านั้น</b></p>
+
+  <section class="panel mx" id="mx" data-sub="mix">
+    <div class="sec-head"><h2>แผนหุ้น + เงินสด</h2></div>
+    <p class="mx-lead">ถือกองดัชนีหุ้นต้นทุนต่ำเป็นหลัก แล้วใช้เงินสดเป็นกันชน ทำเดือนละครั้งวันเงินเข้า ไม่ต้องทายตลาด</p>
+    <div class="mx-row"><span class="mx-k">หุ้น / เงินสด (%)</span><div class="seg" id="mx-share" role="group" aria-label="สัดส่วนหุ้นต่อเงินสด"></div></div>
+    <p class="pf-hint" id="mx-hist"></p>
+    <div class="pf-form f2 mx-form">
+      <label>กองทุนดัชนีนอกพอร์ต (บาท) <input class="inp" id="mx-fund" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></label>
+      <label>เงินสดของแผน (บาท) <input class="inp" id="mx-cash" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></label>
+      <label>เงินใหม่เดือนนี้ (บาท) <input class="inp" id="mx-add" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></label>
+    </div>
+    <p class="pf-hint" id="mx-port"></p>
+    <label class="mx-chk"><input type="checkbox" id="mx-grow"> ช่วงเริ่มต้น: ใช้เงินใหม่เติมอย่างเดียว ไม่ขายหุ้น</label>
+    <div class="mx-out" id="mx-out" aria-live="polite"></div>
+    <p class="pf-hint" id="mx-msg" role="status"></p>
+    <p class="pf-hint">กฎ: เงินใหม่เติมก้อนที่ขาดก่อน ถ้ายังห่างจากเป้าเกิน 5 จุดค่อยขายหุ้นหรือใช้เงินสดเดิมซื้อ อย่านับเงินฉุกเฉินและเงินที่ต้องใช้ใน 3 ปีเป็นเงินสดของแผน ตัวเลขเป็นการประมาณจากอดีต ไม่ใช่คำแนะนำการลงทุน</p>
+  </section>
+  <section class="panel mx" data-sub="mixbuy">
+    <div class="mx-t"><b>VT หุ้นทั้งโลก</b><span>ค่าธรรมเนียมปีละ 0.06% กระจายหลายประเทศ</span></div>
+    <div class="mx-t"><b>VOO หุ้นใหญ่สหรัฐ 500 ตัว</b><span>ค่าธรรมเนียมปีละ 0.03% กระจุกในสหรัฐ</span></div>
+    <div class="mx-t"><b>SCBS&amp;P500 รุ่น E (กองทุนไทย)</b><span>ค่าธรรมเนียมปีละราว 0.105% รุ่น A เก็บราว 1.103% ซื้อเป็นบาทได้</span></div>
+    <p class="pf-hint">เลือกตัวเดียวพอ เพราะหุ้นข้างในซ้ำกันมาก ค่าธรรมเนียมตรวจเมื่อ 24 ธ.ค. 2569 เช็กอีกครั้งก่อนซื้อ หุ้นรายตัวรวมในก้อนหุ้นได้ แต่ไม่ควรเกิน 10% ต่อตัว</p>
+  </section>
+  <section class="panel mx" data-sub="mixtool">
+    <p class="mx-lead">ตรวจ 24 ธ.ค. 2569 ด้วยสูตรเดิมของเว็บและหักต้นทุนจริง ไม่มีเครื่องมือไหนผ่านเกณฑ์ จึงเอาออกจากเมนู ข้อมูลที่จดไว้ไม่ถูกลบ</p>
+    <div id="mx-tools"></div>
+    <button type="button" class="btn-line" id="mx-old"></button>
+  </section>
 
   <div class="strip" id="pf-strip" data-sub="sum hold">
     <div><div class="k">มูลค่าพอร์ต</div><div class="v" id="pf-val">$0.00</div><div class="h" id="pf-val-th"></div></div>
@@ -5074,7 +5119,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       ['flow', 'รายรับรายจ่าย', 'money', [['budget'], ['fixed', 'รับ-จ่ายประจำ', 'เงินเดือน รายรับประจำ และบิลที่ต้องจ่ายทุกเดือน', true]]],
       ['plan', 'แผนการเงิน', 'money', [['goals', 'เป้าหมายออม', 'เก็บเงินเพื่อเป้าหมายต่างๆ', true], ['emerg', 'เงินฉุกเฉิน', 'มีเงินพอใช้กี่เดือนถ้าไม่มีรายได้', false],
         ['debt', 'หนี้สิน', 'ยอดหนี้ และวิธีปิดหนี้ที่เสียดอกเบี้ยน้อย', false], ['retire', 'เกษียณ', 'ต้องมีเงินเท่าไหร่ถึงจะหยุดทำงานได้', false]]]],
-    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
+    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['mix', 'แผนหุ้น+เงินสด', 'port', [['mix'], ['mixbuy', 'ซื้ออะไรในส่วนหุ้น', 'กองดัชนีต้นทุนต่ำที่เทียบแล้ว', false], ['mixtool', 'ผลตรวจเครื่องมือเดิม', 'ทำไมสัญญาณเทรดและสัญญาณซื้อถูกเอาออก', false]]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
       ['find', 'หาหุ้น', 'scan', [['picks'], ['wd'], ['xs', 'ทิศทางโลกและสัญญาณเสริม', 'เศรษฐกิจ เงินไหลเข้ากลุ่มไหน ข่าว และหุ้นที่สัญญาณไปทางเดียวกัน', false], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', false], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
       ['sxp', 'หุ้นเทรด', 'scan', [['sx']]],
       ['gold', 'ทองถือยาว', 'scan', [['swing'], ['tport'], ['swlog', 'ซื้อตามจังหวะช่วยได้แค่ไหน', 'เทียบกับซื้อเท่ากันทุกวันย้อนหลังราว 6 ปี', false]]],
@@ -5088,7 +5133,16 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     biz: [['main', 'ภาพรวม', 'biz', [['today'], ['sum']]], ['shop', 'ขายออนไลน์', 'biz', [['ord'], ['cust', 'ลูกค้า', 'ใครซื้อบ่อย ซื้อรวมเท่าไหร่ ซื้อล่าสุดเมื่อไหร่', false], ['ads', 'โฆษณาและการทดลอง', 'ค่าโฆษณาคุ้มไหม และเปลี่ยนอะไรแล้วขายดีขึ้น', false]]], ['stock', 'สต็อกและต้นทุน', 'biz', [['mat'], ['prod']]], ['book', 'จดบัญชี', 'biz', [['add']]], ['docs', 'เอกสาร', 'biz', [['inv']]], ['tax', 'ภาษี', 'biz', [['tax']]]],
   };
   /* invest has many pages: a first row of 4 groups, then the pages of the chosen group */
-  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp', 'xoi']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
+  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['mix', 'แผน', ['mix']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp', 'xoi']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
+  /* 2026-12-24: tools that failed the audit (see TOOLS in src/mix.js) are out of the menu; code, data and record pages stay.
+     localStorage vg-oldtools = '1' (button on the plan page) brings them back on this device. */
+  let OLDT = false; try { OLDT = localStorage.getItem('vg-oldtools') === '1'; } catch (e) { /* ignore */ }
+  if (!OLDT) {
+    const GONE = ['sxp', 'gtpp', 'opt', 'boi', 'xoi'], DROP = { find: ['picks', 'wd', 'xs'], gold: ['swing', 'swlog'], gt: ['gtc', 'gttm'] }, NAME = { find: 'ข้อมูลหุ้น', gold: 'พอร์ตทอง', gt: 'บันทึกไม้ทอง' };
+    PAGES.invest = PAGES.invest.filter((p) => !GONE.includes(p[0])).map((p) => (DROP[p[0]] ? [p[0], NAME[p[0]], p[2], p[3].filter((g) => !DROP[p[0]].includes(g[0]))] : p));
+    CATS.invest = CATS.invest.map((c) => [c[0], c[1], c[2].filter((k) => !GONE.includes(k))]).filter((c) => c[2].length);
+    ['fxbox', 'today'].forEach((id) => { const n = $(id); if (n) { n.dataset.sub = 'market'; $('strip').before(n); } }); /* baht rate and today's moves are data, not signals */
+  }
   const catOf = (tab, page) => (CATS[tab] || []).find((c) => c[2].includes(page));
   const TABS = ['home', 'money', 'invest', 'biz'], VIEWS = ['home', 'money', 'scan', 'port', 'biz'];
   let ACC = {}; try { ACC = JSON.parse(localStorage.getItem('vg-acc') || '{}') || {}; } catch (e) { /* ignore */ }
@@ -5166,6 +5220,8 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       b.append(a, el('span', 'ivr-v ' + (cls || ''), val || ''), el('span', 'ivr-c', '›')); b.addEventListener('click', () => open('invest', page, grp)); return b; };
     const sec = (h) => { const d = el('div', 'ivo-sec'); d.append(el('h3', null, h)); box.append(d); return d; };
     let P = null; try { P = summary(); } catch (e) { /* not ready yet */ }
+    const X = window.VGMix ? window.VGMix.calc() : null; const s0 = sec('แผนเดือนนี้');
+    s0.append(row('แผนหุ้น+เงินสด', X && !X.wait && X.total ? `เป้าหุ้น ${X.s.share}% · ${window.VGMix.line2(X)}` : 'ใส่เงินสดและเงินใหม่ของเดือน เพื่อดูยอดที่ต้องซื้อ', X && !X.wait && X.total ? window.VGMix.line(X) : 'เริ่มแผน', '', 'mix'));
     const s1 = sec('หุ้น');
     if (!P || !P.n) s1.append(row('พอร์ตหุ้น', 'ยังไม่มีหุ้นในพอร์ต กดเพื่อบันทึกรายการแรก', '', '', 'log'));
     else {
@@ -5174,25 +5230,26 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       if (P.notBought.length) s1.append(row(`DCA ${P.perLabel}`, `ซื้อแล้ว ${P.bought.length} ตัว`, 'ยังไม่ซื้อ ' + P.notBought.length, 'wn', 'plan'));
       if (P.outs) s1.append(row('ปรับสมดุล', 'สัดส่วนเบี้ยวจากเป้าเกินที่ตั้งไว้', P.outs + ' ตัว', 'wn', 'plan'));
     }
-    const rows = window.VG && window.VG.scan ? window.VG.scan.filter((r) => r.signal === 'น่าซื้อสะสม') : null;
+    const rows = window.VG && window.VG.scan ? window.VG.scan.filter((r) => r.signal === 'น่าซื้อสะสม') : null; if (OLDT)
     s1.append(row('หุ้นน่าซื้อสะสมวันนี้', rows ? rows.slice(0, 4).map((r) => r.symbol).join(' · ') || 'วันนี้ไม่มี' : 'กำลังโหลด…', rows ? rows.length + ' ตัว' : '', rows && rows.length ? 'pos' : '', 'find'));
-    const vd = $('verdict') ? $('verdict').textContent.trim() : ''; if (vd && !/กำลัง/.test(vd)) s1.append(row('ตลาดหุ้นสหรัฐ', vd, '', '', 'find', 'market'));
-    s1.append(row('หุ้นเทรด (swing)', 'หุ้นใกล้จุดเบรกและย่อในขาขึ้น พร้อมจุดเข้า SL TP', '', '', 'sxp'));
+    const vd = $('verdict') ? $('verdict').textContent.trim() : ''; if (vd && !/กำลัง/.test(vd)) s1.append(row('ตลาดหุ้นสหรัฐ', OLDT || !window.VG.market ? vd : `S&P 500 อยู่ในช่วง${window.VG.market.regime} · ห่างเส้น 40 สัปดาห์ ${pc(window.VG.market.spyVsMa40)}`, '', '', 'find', 'market'));
+    if (OLDT) s1.append(row('หุ้นเทรด (swing)', 'หุ้นใกล้จุดเบรกและย่อในขาขึ้น พร้อมจุดเข้า SL TP', '', '', 'sxp'));
     const s2 = sec('ทอง');
     let gv = 0; try { gv = window.VGTrade ? window.VGTrade.goldTHB() : 0; } catch (e) { /* ignore */ }
-    s2.append(row('ทองถือยาว', gv ? 'ทองที่ถืออยู่ · จังหวะซื้อวันนี้ดูในหน้านี้' : 'จังหวะซื้อทองวันนี้ และงบซื้อรายสัปดาห์', gv ? baht(gv) : '', '', 'gold'));
+    s2.append(row('ทองถือยาว', gv ? 'ทองที่ถืออยู่' : 'จดทองที่ซื้อไว้เพื่อดูกำไรขาดทุน', gv ? baht(gv) : '', '', 'gold'));
     let G = null; try { G = window.VGGT ? window.VGGT.get() : null; } catch (e) { /* ignore */ }
-    if (G) { const open1 = (G.tx || []).filter((x) => x.exit == null).length, pp = G.paper && G.paper.tx ? G.paper.tx.filter((x) => x.exit == null).length : 0;
+    if (G && !OLDT) { const n1 = (G.tx || []).filter((x) => x.exit == null).length; s2.append(row('บันทึกไม้ทอง', 'ไม้ที่เปิดและปิด และปฏิทินกำไรขาดทุน', n1 ? `เปิดอยู่ ${n1} ไม้` : '', '', 'gt')); }
+    if (G && OLDT) { const open1 = (G.tx || []).filter((x) => x.exit == null).length, pp = G.paper && G.paper.tx ? G.paper.tx.filter((x) => x.exit == null).length : 0;
       const SN = { dip: 'ย่อในเทรนด์', brk: 'เบรก 20 ชม.', st: 'Supertrend', smc: 'SMC' };
       s2.append(row('เทรดทอง', `ท่าที่ดู: ${SN[G.set && G.set.strat] || SN.dip} · กราฟ สัญญาณ แนวรับแนวต้าน`, 'ดูสัญญาณ', '', 'gt'));
       s2.append(row('ถ้าเข้าทุกไม้', 'ถ้าเข้าทุกสัญญาณของแต่ละท่า จะได้หรือเสียเท่าไร', '', '', 'gtpp')); }
-    const s3 = sec('อื่นๆ');
+    if (OLDT) { const s3 = sec('อื่นๆ');
     s3.append(row('ออปชั่น', 'สัญญาณ แผนเทรด และเทรดจำลอง', '', '', 'opt'));
     s3.append(row('BTC OI', 'อ่านเงินไหลเข้าออก สัญญาณ และกรอบ SD รายวัน', '', '', 'boi'));
-    s3.append(row('ทอง OI', 'แบบเดียวกันสำหรับทอง (XAUUSDT)', '', '', 'xoi'));
+    s3.append(row('ทอง OI', 'แบบเดียวกันสำหรับทอง (XAUUSDT)', '', '', 'xoi')); }
     box.append(el('p', 'pf-hint', 'ตัวเลขทั้งหมดเป็นการประมาณ ไม่ใช่คำแนะนำการลงทุน'));
   };
-  ['vg:view', 'vg:ready', 'vg:data'].forEach((e) => document.addEventListener(e, () => setTimeout(drawOv, 0)));
+  ['vg:view', 'vg:ready', 'vg:data', 'vg:mix'].forEach((e) => document.addEventListener(e, () => setTimeout(drawOv, 0)));
   /* long explanations fold under "วิธีอ่าน" so the numbers come first */
   ['view-scan', 'view-port'].forEach((v) => $(v).querySelectorAll('p.sec-note:not([id]), p.pf-intro:not([id])').forEach((n) => { if (n.textContent.length < 90) return;
     const d = el('details', 'how ' + [...n.classList].filter((c) => c !== 'sec-note' && c !== 'pf-intro').join(' ')); if (n.dataset.sub) d.dataset.sub = n.dataset.sub;
@@ -5923,8 +5980,8 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     drawBk();
     const VG = window.VG || {}; const scan = VG.scan || [];
     $('h-stamp').textContent = $('stamp') ? $('stamp').textContent : '';
-    const buys = scan.filter((r) => r.signal === 'น่าซื้อสะสม');
-    $('h-verdict').textContent = scan.length ? `วันนี้มี ${buys.length} ตัวที่น่าซื้อสะสม จาก ${scan.length} ตัว` : 'กำลังโหลดข้อมูล…';
+    const MX = window.VGMix ? window.VGMix.calc() : null, mxOn = MX && !MX.wait && MX.total > 0;
+    $('h-verdict').textContent = !scan.length ? 'กำลังโหลดข้อมูล…' : mxOn ? `แผนเดือนนี้: ${window.VGMix.line(MX)}` : 'เริ่มแผนหุ้น+เงินสดของเดือนนี้';
 
     const m = $('h-market'); m.replaceChildren(); const mk = VG.market;
     if (mk) {
@@ -5937,13 +5994,8 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
 
     const p = $('h-picks'); p.replaceChildren();
     if (!scan.length) p.append(el('div', 'hsub', 'กำลังโหลด…'));
-    else if (!buys.length) empty(p, 'วันนี้ยังไม่มีหุ้นผ่านเกณฑ์ ลองดูกลุ่ม "น่าจับตา"', 'ดูหุ้นทั้งหมด', 'scan:all');
-    else buys.slice(0, window.innerWidth < 640 ? 5 : 8).forEach((r) => {
-      const b = el('button', 'hrow'); b.type = 'button'; const a = el('span'); a.append(el('span', 's', r.symbol), el('span', 'n', r.name));
-      const bo = window.VGPort && window.VGPort.bought ? window.VGPort.bought() : null; if (bo && bo.map[r.symbol]) a.append(el('span', 'tag bought', '✓ ซื้อแล้ว' + bo.label));
-      b.append(a, el('span', 'm ' + (r.mos >= 0 ? 'pos' : 'neg'), pc(r.mos, 0)), el('span', 'vi', String(r.vi)));
-      b.title = 'ส่วนลดจากมูลค่า และคะแนน VI'; b.addEventListener('click', () => document.dispatchEvent(new CustomEvent('vg:open', { detail: r.symbol }))); p.append(b);
-    });
+    else if (!mxOn) empty(p, 'ใส่เงินสดของแผนและเงินใหม่ของเดือน แล้วดูว่าต้องซื้อหุ้นกี่บาท', 'ตั้งแผน', 'port:mix');
+    else { p.append(el('div', 'hbig', window.VGMix.line(MX)), el('div', 'hsub', window.VGMix.line2(MX))); kv(p, 'หุ้นตอนนี้', `${baht(MX.stock)} (${Math.round((MX.stock / ((MX.stock + MX.cash) || 1)) * 100)}%)`); kv(p, 'เงินสดของแผน', baht(MX.cash)); kv(p, 'เป้าหุ้น', MX.s.share + '%'); }
 
     const P = window.VGPort && window.VGPort.summary ? window.VGPort.summary() : null;
     const po = $('h-port'); po.replaceChildren();
@@ -5964,10 +6016,8 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     else {
       t.append(el('div', 'hsub', T.note));
       const sec = (label, arr) => { if (!arr.length) return; t.append(el('div', 'hsub', label)); const c = el('div', 'hchips'); arr.forEach((x) => c.append(x)); t.append(c); };
-      sec('เข้ากลุ่มน่าซื้อสะสม', T.newBuy.slice(0, 6).map((x) => chip(x.s, x.c)));
-      sec('หลุดจากน่าซื้อสะสม', T.dropped.slice(0, 6).map((x) => chip(x.s, x.c)));
       sec('หุ้นของฉัน', T.mine.slice(0, 6).map((x) => chip(x.s, x.c)));
-      if (!T.newBuy.length && !T.dropped.length && !T.mine.length) sec('ขึ้นแรงสุด', T.ups.slice(0, 5).map((x) => chip(x.s, x.c)));
+      if (!T.mine.length) sec('ขึ้นแรงสุด', T.ups.slice(0, 5).map((x) => chip(x.s, x.c)));
     }
 
     const MS = window.VGMoney ? window.VGMoney.summary() : null;
@@ -6088,7 +6138,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
   /* ---------- layout: each card is a widget the person can move, resize, hide and add back ---------- */
   const grid = document.querySelector('#view-home .home-grid');
   const CARDS = [...grid.querySelectorAll(':scope > .hcard')].map((c) => c.id);
-  const DEF_HIDDEN = ['hc-left', 'hc-goals', 'hc-pl'], DEF_SIZE = { 'hc-picks': 't' };
+  const DEF_HIDDEN = ['hc-left', 'hc-goals', 'hc-pl'], DEF_SIZE = {};
   const SIZES = [['n', 'ปกติ', ''], ['w', 'กว้าง', 'wide'], ['t', 'สูง', 'tall'], ['b', 'ใหญ่', 'big']];
   let editing = false;
   const title = (id) => { const h = $(id).querySelector('h3'); return h ? h.textContent : id; };
@@ -6329,6 +6379,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
 /*TRADE*/
 /*OPTIONS*/
 /*SWING*/
+/*MIX*/
 /*WDCA*/
 /*XSIG*/
 /*GTRADE*/
