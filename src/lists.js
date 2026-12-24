@@ -4,7 +4,7 @@
 (() => {
   const $ = (id) => document.getElementById(id), B = window.VGBuy, { el, usd, baht, say, head, fold, steps, act, stock, held, mon } = B.ui;
   let L = null, err = '', busy = false;
-  const load = () => { if (L || busy) return; busy = true; fetch('lists.json?v=' + ((window.VG && window.VG.updated) || Date.now())).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { L = j; err = ''; }).catch(() => { err = 'โหลดรายชื่อไม่ได้ ลองเปิดหน้านี้ใหม่'; }).finally(() => { busy = false; draw(); }); };
+  const load = () => { if (L || busy) return; busy = true; fetch('lists.json?v=' + ((window.VG && window.VG.updated) || Date.now())).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { L = j; err = ''; }).catch(() => { err = 'โหลดรายชื่อไม่ได้ ลองเปิดหน้านี้ใหม่'; }).finally(() => { busy = false; draw(); document.dispatchEvent(new Event('vg:lists')); }); };
   const K = {
     race: { n: 'ซิ่ง', cap: 0.1, lead: 'หุ้นยอดขายโตที่ราคากำลังวิ่ง ถือไม่เกิน 12 เดือน',
       res: [['ชุดที่ได้กำไร', '68 ใน 100', '63 ใน 100'], ['ชุดที่ชนะดัชนี', '52 ใน 100', '42 ใน 100'], ['เฉลี่ยเทียบดัชนี', '+2.7%', '+1.8%'], ['หุ้นที่แย่สุด', '−37%', '−37%']],
@@ -61,5 +61,10 @@
   ['vg:ready', 'vg:data', 'vg:view', 'vg:mix', 'vg:prefs'].forEach((e) => document.addEventListener(e, later));
   /* the list a stock is in this month, so other pages never contradict it */
   const find = (s) => { if (!L) return null; for (const k of Object.keys(K)) { const b = (L[k] || [])[L[k].length - 1], x = b && b.it.find((v) => v.s === s); if (x && !x.out) { const { stop, at } = state(x, k); return { n: K[k].n, why: `อยู่ในรายชื่อ${K[k].n}เดือนนี้ ซื้อไม่เกิน ${usd(at)} ${k === 'race' ? `ขายเมื่อต่ำกว่า ${usd(stop)}` : 'ขายเมื่องบพังหรือครบ 3 ปี'}` }; } } return null; };
-  document.addEventListener('vg:ready', load); window.VGLists = { draw, find }; later();
+  /* for the control panel: both lists of this month, the list a held stock came from, and why it has to be sold now */
+  const now = () => (L ? Object.keys(K).map((k) => { const b = (L[k] || [])[L[k].length - 1]; return { k, n: K[k].n, cap: K[k].cap, m: b && b.m, all: b ? b.it.length : 0, ok: b ? b.it.filter((x) => !x.out && state(x, k).t[1] === 'buy').map((x) => x.s) : [] }; }) : []);
+  const seek = (s) => { if (L) for (const k of Object.keys(K)) for (const b of [...(L[k] || [])].reverse()) { const x = b.it.find((v) => v.s === s); if (x) return { k, x }; } return null; };
+  const group = (s) => { const r = seek(s); return r ? r.k : null; };
+  const exit = (s) => { const r = seek(s); if (!r) return null; if (r.x.out) return `อยู่ในรายชื่อ${K[r.k].n} และถึงจุดขายแล้ว เพราะ${r.x.out.why}`; const { p, stop } = state(r.x, r.k); return r.k === 'race' && p <= stop ? `ราคาหลุดจุดขาย ${usd(stop)}` : null; };
+  document.addEventListener('vg:ready', load); window.VGLists = { draw, load, fail: () => !!err, find, now, group, exit, K }; later();
 })();

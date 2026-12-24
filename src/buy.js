@@ -7,7 +7,7 @@
   const PASS = false, usd = (v) => '$' + (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const WHY = { 'แพง': (r) => (r.at > 0 ? `แพง ต้องลงมาถึง ${usd(r.at)}` : 'แพง เงินสดที่เหลือไม่พอรองรับราคา'), 'หนี้มาก': (r) => (r.lev == null ? 'หนี้มากเทียบกำไร' : `หนี้ ${r.lev} เท่าของกำไร (เกิน 3)`), 'ยอดขายลด': (r) => `ยอดขายลด ${Math.abs(r.rg)}%`, 'ขาดทุน': () => 'ขาดทุน', 'คุณภาพไม่ถึง': (r) => `คะแนนงบ ${r.sc} (ต้อง 70)` };
   let RA = null, AR = null, V = null, err = '', loading = false, q = '';
-  const load = () => { if (V || loading) return; loading = true; fetch('verdict.json?v=' + ((window.VG && window.VG.updated) || Date.now())).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { V = j; err = ''; return fetch('arena.json?v=' + V.asOf).then((r) => (r.ok ? r.json() : null)).then((a) => { AR = a; return fetch('racer.json?v=' + V.asOf); }).then((r) => (r.ok ? r.json() : null)).then((a) => { RA = a; }).catch(() => {}); }).catch(() => { err = 'โหลดคำตัดสินไม่ได้ ลองเปิดใหม่อีกครั้ง'; }).finally(() => { loading = false; draw(); }); };
+  const load = () => { if (V || loading) return; loading = true; fetch('verdict.json?v=' + ((window.VG && window.VG.updated) || Date.now())).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { V = j; err = ''; return fetch('arena.json?v=' + V.asOf).then((r) => (r.ok ? r.json() : null)).then((a) => { AR = a; return fetch('racer.json?v=' + V.asOf); }).then((r) => (r.ok ? r.json() : null)).then((a) => { RA = a; }).catch(() => {}); }).catch(() => { err = 'โหลดคำตัดสินไม่ได้ ลองเปิดใหม่อีกครั้ง'; }).finally(() => { loading = false; draw(); document.dispatchEvent(new Event('vg:lists')); }); };
   const stock = (s) => (window.VG && window.VG.scan ? window.VG.scan.find((r) => r.symbol === s) : null);
   /* {buy, why} for one symbol, null when the data is not loaded or the symbol is unknown */
   const get = (s) => {
@@ -38,7 +38,7 @@
   const baht = (v) => Math.round(v).toLocaleString('th-TH') + ' บาท';
   /* new money goes to the fund furthest below its share; nothing is sold here */
   const plan = (X) => {
-    let P = null; try { P = window.VGPort.summary(); } catch (e) { /* not ready */ } const v = (s) => (P && P.fx && P.vals && P.vals[s] ? P.vals[s] * P.fx : 0), T = X.stock + Math.max(0, X.buy);
+    let P = null; try { P = window.VGPort.summary(); } catch (e) { /* not ready */ } const W = window.VGMix && window.VGMix.pending ? window.VGMix.pending() : [], v = (s) => (P && P.fx && P.vals && P.vals[s] ? P.vals[s] * P.fx : 0) + W.reduce((a, x) => a + (x.sym === s ? x.amt : 0), 0), T = X.stock + Math.max(0, X.buy);
     const have = { GDE: v('GDE'), AVUV: v('AVUV'), MTUM: v('MTUM') }; have.SPX = X.stock - have.GDE - have.AVUV - have.MTUM; let left = Math.max(0, X.buy);
     return MIX.map(([s, n, w, d]) => ({ s, n, w, d, have: have[s], gap: Math.max(0, w * T - have[s]), buy: 0 })).sort((a, b) => b.gap - a.gap).map((r) => { r.buy = Math.min(r.gap, left); left -= r.buy; return r; });
   };
@@ -117,6 +117,15 @@
     b.append(fold('ทำไมตัวนี้ชนะ', say(`ลงสนาม ${w.n[0]} ตัว เหลือที่มีกำไร ${w.n[1]} ยอดขายไม่ลด ${w.n[2]} หนี้ไม่หนัก ${w.n[3]} ราคาถูกกว่ามูลค่าเกิน 25% ${w.n[4]} แล้วเลือกตัวที่คะแนนงบสูงสุด มูลค่าที่คำนวณได้คือ ${usd(r.fair)}`), say('ผู้ชนะที่ถือครบ 3 ปีชนะดัชนี 42 ใน 100 ตัว ตัวแย่สุดลง 51%')));
     const o = past(AR.log, () => 'ถืออยู่'); if (o) b.append(o);
   };
+  /* this month's single winners, for the control panel */
+  const now = () => {
+    const o = [], Z = RA && RA.log[RA.log.length - 1], W = AR && AR.log[AR.log.length - 1];
+    if (Z && Z.s) { const k = stock(Z.s), p = k ? k.price : Z.l, stop = Math.max(Z.top, p) * 0.75; o.push({ n: 'กึ่งซิ่ง', s: Z.s, p, at: Z.p * 1.05, sell: `ต่ำกว่า ${usd(stop)}`, bad: !!Z.out || p <= stop }); }
+    if (W && W.s && V && V.s[W.s] && V.s[W.s].at > 0) { const k = stock(W.s), r = V.s[W.s]; if (k) o.push({ n: 'ถูกและงบดี', s: W.s, p: k.price, at: r.at, sell: `ถึง ${usd(r.fair * 1.2)}`, bad: k.price >= r.fair * 1.2 }); }
+    return o;
+  };
+  /* why a stock that was a racy winner has to be sold now, or null */
+  const exit = (s) => { const x = RA && [...RA.log].reverse().find((v) => v.s === s); if (!x) return null; const k = stock(s), p = k ? k.price : x.l, stop = Math.max(x.top, p) * 0.75; return x.out ? `ผู้ชนะกึ่งซิ่งถึงจุดขายแล้ว เพราะ${x.out.why}` : p <= stop ? `ราคาหลุดจุดขาย ${usd(stop)}` : null; };
   const mode = () => (window.VGPrefs ? window.VGPrefs.get('buy', {}) : {}).mode || '';
   const draw = () => {
     const box = $('by-out'); if (!box || !box.offsetParent) return; if (!V && !err) { load(); return; } loadR(); box.replaceChildren();
@@ -125,15 +134,16 @@
     box.append(sg); if (!m) box.append(say('เลือกแบบก่อน แล้วระบบจะบอกว่าเดือนนี้ต้องซื้ออะไร กี่บาท', 'by-lead'));
     const cmp = el('table', 'by-cmp'), tr = (c, t) => { const r = el('tr'); c.forEach((x, i) => { const y = el(i && t !== 'th' ? 'td' : 'th', null, x); y.scope = t === 'th' ? 'col' : 'row'; if (i && t !== 'th') y.removeAttribute('scope'); r.append(y); }); return r; };
     cmp.append(tr(['ผลในอดีต', '4 กอง', 'ดัชนี'], 'th'), tr(['ได้ต่อปี ตั้งแต่ปี 2518', '13.3%', '12.7%']), tr(['ได้ต่อปี ตั้งแต่ปี 2543', '9.8%', '8.4%']), tr(['เคยลงลึกสุด', '−49%', '−50%']));
-    const X = window.VGMix ? window.VGMix.calc() : null, on = X && !X.wait && X.total && (X.add > 0.5 || Math.abs(X.buy) > 0.5), go = (t) => { const b = el('button', 'btn-line', t); b.type = 'button'; b.addEventListener('click', () => window.VGNav && window.VGNav.go('port', 'mix')); return b; };
-    if (m) {
+    const X = window.VGMix ? window.VGMix.calc() : null, on = X && !X.wait && X.total && (X.add > 0.5 || Math.abs(X.buy) > 0.5), go = (t) => { const b = el('button', 'btn-line', t); b.type = 'button'; b.addEventListener('click', () => window.VGNav && window.VGNav.open('invest', 'ov')); return b; };
+    if (m && X && X.wait) box.append(head('เดือนนี้ทำอะไร'), say('กำลังโหลดราคาและค่าเงิน…'));
+    else if (m) {
       const rs = four ? plan(X && !X.wait ? X : { stock: 0, buy: 0 }) : [{ s: 'SPX', n: MIX[0][1], d: MIX[0][3], buy: on ? Math.max(0, X.buy) : 0 }], T = X && !X.wait ? X.stock + Math.max(0, X.buy) : 0;
       box.append(head('เดือนนี้ทำอะไร'));
       if (!on) box.append(say('ยังไม่ได้ใส่เงินของเดือนนี้ ใส่ก่อนแล้วยอดซื้อจะขึ้นตรงนี้'), go('ใส่เงินเดือนนี้'));
       else {
         box.append(el('div', 'hbig by-big', window.VGMix.line(X)));
         if (X.buy > 0.5) { const u = el('ul', 'by-list'); rs.filter((r) => r.buy >= 1).forEach((r) => u.append(act(`ซื้อ ${r.n}`, null, baht(r.buy)))); box.append(u, say('เปิดแอปที่ใช้ซื้อหุ้น ค้นชื่อย่อ แล้วใส่ยอดตามนี้')); }
-        else box.append(say(X.buy < -0.5 ? 'หุ้นเกินสัดส่วนที่ตั้งไว้ รายละเอียดอยู่ในแผนหุ้น+เงินสด' : 'เดือนนี้ไม่ต้องซื้อหุ้นเพิ่ม'), go('ดูแผนหุ้น+เงินสด'));
+        else box.append(say(X.buy < -0.5 ? 'หุ้นเกินสัดส่วนที่ตั้งไว้ ยอดที่ต้องขายอยู่ในแผงควบคุม' : 'เดือนนี้ไม่ต้องซื้อหุ้นเพิ่ม'), go('เปิดแผงควบคุม'));
       }
       if (four) {
         const u = el('ul', 'by-funds'); MIX.forEach(([s]) => u.append(fundRow(rs.find((r) => r.s === s), T)));
@@ -159,5 +169,5 @@
   const i = $('by-q'); if (i) i.addEventListener('input', () => { q = i.value; drawFind(); });
   let t = 0; const later = () => { clearTimeout(t); t = setTimeout(draw, 60); };
   ['vg:ready', 'vg:data', 'vg:view', 'vg:mix', 'vg:prefs'].forEach((k) => document.addEventListener(k, later));
-  document.addEventListener('vg:ready', () => { load(); loadR(); }); window.VGBuy = { get, load, tag, draw, px, plan, fair: (s) => (V && V.s[s] && V.s[s].fair != null ? V.s[s].fair : null), ui: { el, usd, baht, say, head, fold, steps, act, stock, held, mon: MON } }; later();
+  document.addEventListener('vg:ready', () => { load(); loadR(); }); window.VGBuy = { get, load, loadR, tag, draw, px, plan, now, exit, mode, MIX, TAKE, fair: (s) => (V && V.s[s] && V.s[s].fair != null ? V.s[s].fair : null), ui: { el, usd, baht, say, head, fold, steps, act, stock, held, mon: MON } }; later();
 })();

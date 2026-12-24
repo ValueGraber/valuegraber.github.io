@@ -1,4 +1,4 @@
-/* invest → page `win` "หากำไร" (window.VGWin): what moves money most (monthly-saving simulator), a live race of every asset class
+/* invest (window.VGWin): the monthly-saving simulator. Its controls and result (#wn-out) sit on the control panel, the levers (#wn-lev) on the plan page. Also a live race of every asset class
    (docs/race.json from tools/race.py), the audit of 34 ways to make money (2026-12-24) and a cap for risky money. Never places orders.
    sim(): 2,000 paths of 24-month blocks drawn from real US stock months, seed 19, shifted so stocks grow g % a year; cash 1.6 % a year.
    MKT = US market total return per month × 1000, 192701–202610, from Kenneth French Data Library (minus 0.05 % a year). Settings: VGPrefs.win {start, add, years, target, g}. */
@@ -12,8 +12,9 @@
   const baht = (v) => (v == null || !isFinite(v) ? '–' : (v < 0 ? '-' : '') + Math.round(Math.abs(v)).toLocaleString('th-TH') + ' บาท');
   const short = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(Math.abs(v) >= 1e7 ? 0 : 2) + ' ล้าน' : Math.abs(v) >= 1e4 ? Math.round(v / 1e3) + ' พัน' : Math.round(v).toLocaleString('th-TH'));
   const rb = (v) => baht(Math.abs(v) >= 1e5 ? Math.round(v / 1e3) * 1e3 : Math.round(v / 100) * 100); /* simulated money: no false precision */
-  const get = () => ({ ...DEF, ...(window.VGPrefs ? window.VGPrefs.get('win', {}) : {}) });
-  const put = (o) => { window.VGPrefs.set('win', o); later(); };
+  /* the goal page used to keep its own target and monthly amount (VGPrefs.goal): use them until new ones are typed here */
+  const get = () => { const P = window.VGPrefs, w = { ...DEF, ...(P ? P.get('win', {}) : {}) }, o = P ? P.get('goal', {}) || {} : {}; if (w.target === '' && +o.t > 0) w.target = +o.t; if (w.add === '' && +o.m > 0 && P.get('goal', null)) w.add = +o.m; return w; };
+  const put = (o) => { window.VGPrefs.set('win', o); document.dispatchEvent(new Event('vg:mix')); };
 
   /* same random months for every scenario, so differences come from the choice and not from luck */
   let PICK = null;
@@ -36,8 +37,11 @@
   };
   const base = () => {
     const s = get(), X = window.VGMix ? window.VGMix.calc() : null, auto = X && !X.wait ? X.stock + X.cash : 0, n = (v, d) => (v !== '' && isFinite(+v) && +v >= 0 ? +v : d);
-    return { s, auto, start: n(s.start, auto), add: n(s.add, 1000), years: Math.min(40, Math.max(1, Math.round(n(s.years, 15)))), target: n(s.target, 1e6), share: X ? X.s.share / 100 : 0.7, g: s.g };
+    return { s, auto, start: auto, add: n(s.add, (X && +X.s.add) || 1000), years: Math.min(40, Math.max(1, Math.round(n(s.years, 15)))), target: n(s.target, 1e6), share: X ? X.s.share / 100 : 0.7, g: s.g };
   };
+  /* result for the current settings, kept until a setting or the value of the money changes */
+  let key0 = '', res0 = null;
+  const now = () => { const b = base(), k = [Math.round(b.start), b.add, b.years, b.target, b.share, b.g].join(); if (k !== key0) { res0 = sim(b, true); key0 = k; } return { b, r: res0 }; };
   const levers = (b) => {
     const r0 = sim(b), L = [['ลงเพิ่มเดือนละ 1,000 บาท', { add: b.add + 1000 }], ['ลงต่ออีก 5 ปี', { years: b.years + 5 }, b.years <= 35], ['เติมก้อนเดียว 10,000 บาทวันนี้', { start: b.start + 10000 }],
       ['ถือหุ้น 100% แทนแผนเดิม', { share: 1 }, b.share < 1], ['เลือกหุ้นเก่งกว่าตลาดปีละ 1% ทุกปี', { g: b.g + 1 }], ['จ่ายค่าธรรมเนียมแพงขึ้นปีละ 1%', { fee: FEE + 0.01 }]];
@@ -66,20 +70,23 @@
     Y.forEach((v, i) => { if (!i || (i % step && i !== n)) return; const tr = el('tr'); [i, short(v[0]), short(v[1]), short(v[2]), short(b.start + b.add * 12 * i)].forEach((q) => tr.append(el('td', null, String(q)))); tb.append(tr); }); dt.append(el('summary', null, 'ดูเป็นตาราง'), tb); return [box, dt];
   };
 
+  const odds = (v) => (v < 0.005 ? 'ไม่ถึง 1%' : v > 0.995 ? 'เกิน 99%' : Math.round(v * 100) + '%');
+  const fill = (e) => e.style.setProperty('--v', (e.value - e.min) / (e.max - e.min) * 100 + '%');
   const draw = () => {
-    const box = $('wn-out'); if (!box || !box.closest('section') || box.closest('section').hidden || !box.offsetParent) return;
-    const b = base(), s = b.s; $('wn-start').placeholder = Math.round(b.auto).toLocaleString('th-TH');
-    [['wn-start', 'start'], ['wn-add', 'add'], ['wn-years', 'years'], ['wn-target', 'target']].forEach(([id, k]) => { if (document.activeElement !== $(id)) $(id).value = s[k]; });
-    $('wn-g').querySelectorAll('button').forEach((q) => q.setAttribute('aria-pressed', String(+q.dataset.k === b.g))); box.replaceChildren();
-    if (!b.start && !b.add) { box.append(el('div', 'empty', 'ใส่เงินที่ลงต่อเดือน แล้วจะเห็นว่าอะไรทำให้เงินโตมากสุด')); return; }
-    const { r0, list } = levers(b), r = sim(b, true);
-    box.append(el('p', 'mx-sub', `อีก ${b.years} ปี ค่ากลางมีราว`), el('div', 'mx-big', rb(r0.p50)));
-    box.append(el('p', 'pf-hint', `ลงเอง ${baht(r0.paid)} · โชคไม่ดี (1 ใน 10) เหลือ ${rb(r0.p10)} หรือน้อยกว่า · โอกาสถึง ${short(b.target)} ราว ${Math.round(r0.hit * 100)}% · โอกาสได้น้อยกว่าที่ลง ${Math.round(r0.loss * 100)}%`));
-    chart(r, b, Math.max(280, Math.min(860, box.clientWidth || 340))).forEach((q) => box.append(q));
-    box.append(el('h3', 'wn-h', 'อะไรทำให้เงินโตมากสุด'), el('p', 'pf-hint', `เปลี่ยนทีละอย่างจากแผนตอนนี้ แล้วดูค่ากลางในปีสุดท้าย (หุ้น ${Math.round(b.share * 100)}% เดือนละ ${baht(b.add)})`));
+    const box = $('wn-out'); if (!box || !box.offsetParent) return; const { b, r } = now(), busy = document.activeElement;
+    [['wn-add', b.add], ['wn-years', b.years], ['wn-target', b.target]].forEach(([id, v]) => { if (busy !== $(id)) $(id).value = v; });
+    [['wn-add-r', b.add], ['wn-years-r', b.years], ['wn-g', b.g]].forEach(([id, v]) => { const e = $(id); if (busy !== e) e.value = v; fill(e); }); $('wn-g-o').textContent = b.g + '%'; $('wn-g').setAttribute('aria-valuetext', `ปีละ ${b.g}%`); $('wn-years-r').setAttribute('aria-valuetext', `${b.years} ปี`); $('wn-add-r').setAttribute('aria-valuetext', baht(b.add));
+    box.replaceChildren(); if (!b.start && !b.add) { box.append(el('div', 'empty', 'ใส่เงินที่ลงต่อเดือน แล้วจะเห็นว่าเงินโตได้แค่ไหน')); return; }
+    const p = el('p', 'cp-lead', `อีก ${b.years} ปี ค่ากลางมีราว`); p.style.margin = '12px 0 0'; box.append(p, el('div', 'cp-big', rb(r.p50))); chart(r, b, Math.max(280, Math.min(560, box.clientWidth || 340))).forEach((q) => box.append(q));
+    const d = el('dl', 'cp-kv'), row = (k, v, c) => { const x = el('div', c), z = el('dd'); z.append(el('span', 'cp-n', v)); x.append(el('dt', null, k), z); d.append(x); };
+    row('เงินที่ลงเองทั้งหมด', baht(r.paid)); row('กำไรค่ากลาง', rb(r.p50 - r.paid)); row('ถ้าโชคไม่ดี (1 ใน 10) เหลือไม่เกิน', rb(r.p10)); row('โอกาสได้น้อยกว่าที่ลง', Math.round(r.loss * 100) + '%'); row(`โอกาสถึง ${baht(b.target)}`, odds(r.hit), 'sum'); box.append(d); $('cp-live').replaceChildren(el('span', null, `อีก ${b.years} ปี ถึงเป้า ${odds(r.hit)}`), el('b', null, rb(r.p50)));
+    box.append(el('p', 'cp-say', `จำลอง 2,000 ครั้ง หักค่าธรรมเนียมแล้ว ยังไม่หักภาษี ถ้าเงินเฟ้อปีละ 2% ค่ากลางนี้จะซื้อของได้เท่ากับ ${rb(r.p50 / Math.pow(1.02, b.years))} ในวันนี้`));
+  };
+  const drawLev = () => {
+    const box = $('wn-lev'); if (!box || !box.offsetParent) return; box.replaceChildren(); const b = base(); if (!b.start && !b.add) { box.append(el('div', 'empty', 'ใส่เงินที่ลงต่อเดือนในแผงควบคุมก่อน')); return; }
+    const { r0, list } = levers(b); box.append(el('p', 'mx-lead', `แผนตอนนี้: หุ้น ${Math.round(b.share * 100)}% ลงเดือนละ ${baht(b.add)} นาน ${b.years} ปี ค่ากลาง ${rb(r0.p50)} ถ้าเปลี่ยนทีละอย่างจะได้เพิ่มหรือลดเท่านี้`));
     const mx = Math.max(...list.map((q) => Math.abs(q.d)), 1); list.forEach((q) => { const d = el('div', 'wn-l' + (q.d < 0 ? ' neg' : '')), h = el('div', 'wn-lh'); h.append(el('span', null, q.n), el('b', null, (q.d >= 0 ? '+' : '−') + rb(Math.abs(q.d)))); const t = el('div', 'wn-lb'), i = el('i'); i.style.width = Math.max(1, Math.abs(q.d) / mx * 100) + '%'; t.append(i);
       d.append(h, t, el('small', null, `โอกาสถึงเป้า ${Math.round(q.r.hit * 100)}% · กรณีโชคไม่ดี ${q.bad >= 0 ? '+' : '−'}${rb(Math.abs(q.bad))}`)); box.append(d); });
-    box.append(el('p', 'pf-hint', `ถ้าเงินเฟ้อปีละ 2% ค่ากลางนี้จะซื้อของได้เท่ากับ ${rb(r0.p50 / Math.pow(1.02, b.years))} ในวันนี้ [สมมติฐาน]`));
   };
 
   /* live race */
@@ -139,13 +146,13 @@
     box.append(el('p', 'mx-sub', 'รวมทุกตัวไม่เกิน 5% ของเงินลงทุน คือ'), el('div', 'mx-big', baht(cap)));
     [['Bitcoin', 0.76, 'รายเดือน ตั้งแต่ปี 2557'], ['หุ้นสหรัฐ 2 เท่า (SSO)', 0.81, 'รายเดือน ตั้งแต่ปี 2549'], ['หุ้นสหรัฐ 3 เท่า', 0.97, 'จำลองปี 2543 – ก.พ. 2552']].forEach(([n, x, w]) => { const d = el('div', 'mx-t'); d.append(el('b', null, n), el('span', null, `เคยลงลึกสุด ${Math.round(x * 100)}% (${w}) เงิน ${baht(cap)} จะเหลือ ${baht(cap * (1 - x))}`)); box.append(d); });
   };
-  const all = () => { draw(); drawRace(); drawSat(); }; let tm = 0; const later = () => { clearTimeout(tm); tm = setTimeout(all, 180); };
+  const all = () => { draw(); drawLev(); drawRace(); drawSat(); }; let tm = 0; const later = () => { clearTimeout(tm); tm = setTimeout(all, 120); };
   const setup = () => {
     if (!$('wn-out')) return;
-    [5, 7, 9].forEach((k) => { const q = el('button', null, k + '%'); q.type = 'button'; q.dataset.k = k; q.addEventListener('click', () => put({ ...get(), g: k })); $('wn-g').append(q); });
-    [['wn-start', 'start'], ['wn-add', 'add'], ['wn-years', 'years'], ['wn-target', 'target']].forEach(([id, k]) => $(id).addEventListener('input', () => { const v = $(id).value; put({ ...get(), [k]: v === '' || !(+v >= 0) ? '' : +v }); }));
+    const set = (k, v) => put({ ...get(), [k]: v === '' || !(+v >= 0) ? '' : +v });
+    [['wn-add', 'add'], ['wn-years', 'years'], ['wn-target', 'target'], ['wn-add-r', 'add'], ['wn-years-r', 'years'], ['wn-g', 'g']].forEach(([id, k]) => $(id).addEventListener('input', () => { if ($(id).type === 'range') fill($(id)); set(k, $(id).value); }));
     drawWays(); let rw = innerWidth; window.addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; later(); } }); ['vg:ready', 'vg:data', 'vg:view', 'vg:prefs', 'vg:mix'].forEach((e) => document.addEventListener(e, later)); document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.acc-h')) later(); }); later();
   };
-  window.VGWin = { sim, levers, WAYS };
+  window.VGWin = { sim, levers, now, rb, fill, odds, WAYS };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
 })();
