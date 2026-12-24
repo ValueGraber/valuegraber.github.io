@@ -1470,6 +1470,8 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
 .mx-t { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; } .mx-t:first-child { border-top: 0; }
 .mx-t b { font-weight: 600; } .mx-t span { color: var(--ink-2); }
 #mx-old { margin-top: 12px; }
+.by-r { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 16px; text-align: left; } button.by-r { cursor: pointer; } .by-r > div { min-width: 0; } .by-r small { display: block; font-size: 14px; color: var(--ink-2); } .by-n { font-size: 14px; color: var(--ink-2); } .by-r .by-tag { flex: none; margin: 0; font-size: 15px; font-weight: 700; padding: 5px 14px; }
+#by-out > .by-r:first-child { border-top: 0; } .by-find { display: block; margin-top: 18px; font-size: 15px; color: var(--ink-2); } .by-find .inp { width: 100%; margin-top: 4px; } .by-sh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; color: var(--ink-2); } .by-sh .by-tag { margin: 0; font-size: 14px; font-weight: 700; }
 .wn-seg { display: flex; flex-wrap: wrap; margin: 4px 0 10px; } .wn-seg button, #wn-g button { min-height: 40px; }
 .wn-chart { position: relative; margin: 14px 0 4px; } .wn-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .wn-grid { stroke: var(--line); stroke-width: 1; } .wn-band { fill: var(--accent); opacity: .16; } .wn-mid { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
@@ -2009,6 +2011,13 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
 <div id="view-port" hidden>
   <p class="pf-intro" data-sub="sum">บันทึกหุ้นที่ซื้อ เงินที่แลก และปันผลที่ได้ แล้วดูว่าพอร์ตโตแค่ไหน กำไรมาจากหุ้นหรือจากค่าเงิน ควรปรับสมดุลตัวไหน และจะถึงเป้าหมายเมื่อไหร่ ราคาที่ใช้คือราคาปิดล่าสุดที่อัปเดตทุกเช้า ถ้าไม่ล็อกอิน <b>ข้อมูลพอร์ตจะเก็บไว้ในเครื่องนี้เท่านั้น</b></p>
 
+  <section class="panel mx" id="by" data-sub="buy">
+    <div class="sec-head"><h2>ซื้ออะไรดี</h2></div>
+    <div id="by-out" aria-live="polite"><div class="loading">กำลังโหลด…</div></div>
+    <label class="by-find">เช็กหุ้นตัวอื่น <input class="inp" id="by-q" type="search" autocomplete="off" autocapitalize="characters" placeholder="พิมพ์ชื่อหรือตัวย่อ เช่น AAPL"></label>
+    <div id="by-res" aria-live="polite"></div>
+    <p class="pf-hint">คำนวณจากกฎ ไม่ใช่คำแนะนำจากที่ปรึกษาที่มีใบอนุญาต คุณเป็นคนกดซื้อเองเสมอ</p>
+  </section>
   <section class="panel mx" id="mx" data-sub="mix">
     <div class="sec-head"><h2>แผนหุ้น + เงินสด</h2></div>
     <p class="mx-lead">ถือกองดัชนีหุ้นต้นทุนต่ำเป็นหลัก แล้วใช้เงินสดเป็นกันชน ทำเดือนละครั้งวันเงินเข้า ไม่ต้องทายตลาด</p>
@@ -3039,7 +3048,7 @@ dash.calc('sectors', {
     const box = $('sheet-in'); box.replaceChildren();
     const top = el('div', 'sheet-top');
     const h = el('div'); const s = el('div', 'sym', r.symbol); s.id = 'd-sym';
-    h.append(s, el('div', 'nm', `${r.name} ในกลุ่ม${r.sector}`), el('span', 'tag ' + TAG[r.signal], r.signal));
+    h.append(s, el('div', 'nm', `${r.name} ในกลุ่ม${r.sector}`), (() => { const g = window.VGBuy && window.VGBuy.get(r.symbol); if (!g) return el('span', 'tag ' + TAG[r.signal], r.signal); const w = el('div', 'by-sh'); w.append(window.VGBuy.tag(g), el('span', null, g.why)); return w; })());
     const c = el('button', 'close', '✕'); c.type = 'button'; c.setAttribute('aria-label', 'ปิด'); c.addEventListener('click', closeSheet);
     top.append(h, c); box.append(top);
     if (r.peakEarnings === 'ใช่') box.append(el('div', 'warn', 'กำไรปีหน้าที่คาดไว้สูงกว่าปีนี้มาก อาจเป็นจุดพีคของรอบธุรกิจ มูลค่าที่ประเมินจึงอาจสูงเกินจริง'));
@@ -5286,7 +5295,7 @@ dash.calc('sectors', {
       ['flow', 'รายรับรายจ่าย', 'money', [['budget'], ['fixed', 'รับ-จ่ายประจำ', 'เงินเดือน รายรับประจำ และบิลที่ต้องจ่ายทุกเดือน', true]]],
       ['plan', 'แผนการเงิน', 'money', [['goals', 'เป้าหมายออม', 'เก็บเงินเพื่อเป้าหมายต่างๆ', true], ['emerg', 'เงินฉุกเฉิน', 'มีเงินพอใช้กี่เดือนถ้าไม่มีรายได้', false],
         ['debt', 'หนี้สิน', 'ยอดหนี้ และวิธีปิดหนี้ที่เสียดอกเบี้ยน้อย', false], ['retire', 'เกษียณ', 'ต้องมีเงินเท่าไหร่ถึงจะหยุดทำงานได้', false]]]],
-    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['mix', 'แผนหุ้น+เงินสด', 'port', [['mix'], ['mixbuy', 'ซื้ออะไรในส่วนหุ้น', 'กองดัชนีต้นทุนต่ำที่เทียบแล้ว', false], ['mixtool', 'ผลตรวจเครื่องมือเดิม', 'ทำไมสัญญาณเทรดและสัญญาณซื้อถูกเอาออก', false]]], ['win', 'หากำไร', 'port', [['win'], ['winrace', 'สนามแข่งสด', 'ทุกสินทรัพย์เทียบ S&P 500 อัปเดตทุกวัน', true], ['winways', 'ผลทดสอบ 34 วิธี', 'วิธีไหนชนะดัชนี วิธีไหนแพ้', false], ['winsat', 'ถ้าอยากเสี่ยงเพิ่ม', 'เพดานเงินและยอดที่อาจหายไป', false]]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
+    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['buy', 'ซื้ออะไรดี', 'port', [['buy']]], ['mix', 'แผนหุ้น+เงินสด', 'port', [['mix'], ['mixbuy', 'ซื้ออะไรในส่วนหุ้น', 'กองดัชนีต้นทุนต่ำที่เทียบแล้ว', false], ['mixtool', 'ผลตรวจเครื่องมือเดิม', 'ทำไมสัญญาณเทรดและสัญญาณซื้อถูกเอาออก', false]]], ['win', 'หากำไร', 'port', [['win'], ['winrace', 'สนามแข่งสด', 'ทุกสินทรัพย์เทียบ S&P 500 อัปเดตทุกวัน', true], ['winways', 'ผลทดสอบ 34 วิธี', 'วิธีไหนชนะดัชนี วิธีไหนแพ้', false], ['winsat', 'ถ้าอยากเสี่ยงเพิ่ม', 'เพดานเงินและยอดที่อาจหายไป', false]]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
       ['find', 'หาหุ้น', 'scan', [['picks'], ['wd'], ['xs', 'ทิศทางโลกและสัญญาณเสริม', 'เศรษฐกิจ เงินไหลเข้ากลุ่มไหน ข่าว และหุ้นที่สัญญาณไปทางเดียวกัน', false], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', false], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
       ['sxp', 'หุ้นเทรด', 'scan', [['sx']]],
       ['gold', 'ทองถือยาว', 'scan', [['swing'], ['tport'], ['swlog', 'ซื้อตามจังหวะช่วยได้แค่ไหน', 'เทียบกับซื้อเท่ากันทุกวันย้อนหลังราว 6 ปี', false]]],
@@ -5300,7 +5309,7 @@ dash.calc('sectors', {
     biz: [['main', 'ภาพรวม', 'biz', [['today'], ['sum']]], ['shop', 'ขายออนไลน์', 'biz', [['ord'], ['cust', 'ลูกค้า', 'ใครซื้อบ่อย ซื้อรวมเท่าไหร่ ซื้อล่าสุดเมื่อไหร่', false], ['ads', 'โฆษณาและการทดลอง', 'ค่าโฆษณาคุ้มไหม และเปลี่ยนอะไรแล้วขายดีขึ้น', false]]], ['stock', 'สต็อกและต้นทุน', 'biz', [['mat'], ['prod']]], ['book', 'จดบัญชี', 'biz', [['add']]], ['docs', 'เอกสาร', 'biz', [['inv']]], ['tax', 'ภาษี', 'biz', [['tax']]]],
   };
   /* invest has many pages: a first row of 4 groups, then the pages of the chosen group */
-  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['mix', 'แผน', ['mix', 'win']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp', 'xoi']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
+  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['mix', 'แผน', ['buy', 'mix', 'win']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp', 'xoi']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
   /* 2026-12-24: tools that failed the audit (see TOOLS in src/mix.js) are out of the menu; code, data and record pages stay.
      localStorage vg-oldtools = '1' (button on the plan page) brings them back on this device. */
   let OLDT = false; try { OLDT = localStorage.getItem('vg-oldtools') === '1'; } catch (e) { /* ignore */ }
@@ -5387,7 +5396,7 @@ dash.calc('sectors', {
       b.append(a, el('span', 'ivr-v ' + (cls || ''), val || ''), el('span', 'ivr-c', '›')); b.addEventListener('click', () => open('invest', page, grp)); return b; };
     const sec = (h) => { const d = el('div', 'ivo-sec'); d.append(el('h3', null, h)); box.append(d); return d; };
     let P = null; try { P = summary(); } catch (e) { /* not ready yet */ }
-    const X = window.VGMix ? window.VGMix.calc() : null; const s0 = sec('แผนเดือนนี้');
+    const X = window.VGMix ? window.VGMix.calc() : null; const s0 = sec('แผนเดือนนี้'); s0.append(row('ซื้ออะไรดี', 'คำตอบเดียวว่าซื้อหรือไม่ซื้อ คำนวณใหม่ทุกวัน', 'ดู', '', 'buy'));
     s0.append(row('แผนหุ้น+เงินสด', X && !X.wait && X.total ? `เป้าหุ้น ${X.s.share}% · ${window.VGMix.line2(X)}` : 'ใส่เงินสดและเงินใหม่ของเดือน เพื่อดูยอดที่ต้องซื้อ', X && !X.wait && X.total ? window.VGMix.line(X) : 'เริ่มแผน', '', 'mix'), row('หากำไร', 'อะไรทำให้เงินโตมากสุด และสินทรัพย์ไหนกำลังชนะ', '', '', 'win'));
     const s1 = sec('หุ้น');
     if (!P || !P.n) s1.append(row('พอร์ตหุ้น', 'ยังไม่มีหุ้นในพอร์ต กดเพื่อบันทึกรายการแรก', '', '', 'log'));
@@ -6117,7 +6126,7 @@ dash.calc('sectors', {
     const outs = list.filter((x) => Math.abs(x.w - tw[x.sym]) > db.band / 100).length; const C = calEvents(list);
     let G = null; if (fx) { const now = Math.max(0, all * fx); const a = project(now, +goal.m, +goal.r, 600); const i = a.findIndex((x) => x >= +goal.t); G = { t: +goal.t, m: +goal.m, r: +goal.r, now, eta: i > 0 ? monthLabel(i) : null }; }
     const chk = list.map((x) => ({ sym: x.sym, ...checkHolding(x, tw, db.band / 100) })); const bm = boughtMap(); const Pd = period();
-    return { n: list.length, all, total, cost, pl, cash: L.cash, cashOn: L.cashOn, fx, outs, top: list.slice(0, 3), events: C.state === 'ok' ? C.ev : null, goal: G,
+    return { syms: list.map((x) => x.sym), n: list.length, all, total, cost, pl, cash: L.cash, cashOn: L.cashOn, fx, outs, top: list.slice(0, 3), events: C.state === 'ok' ? C.ev : null, goal: G,
       sells: chk.filter((c) => c.level === 'sell').map((c) => c.sym), watch: chk.filter((c) => c.level === 'watch').map((c) => c.sym), bought: Object.keys(bm), perLabel: Pd.label,
       notBought: list.filter((x) => !bm[x.sym] && (chk.find((c) => c.sym === x.sym) || {}).level !== 'sell' && x.w <= tw[x.sym] + db.band / 100).map((x) => x.sym) };
   };
@@ -6524,7 +6533,7 @@ dash.calc('sectors', {
 /* auto-update: GitHub Pages lets phones cache the page ~10 min. build.py writes docs/version.json and BUILD below;
    when they differ, reload once through a fresh URL so the new page shows without a manual refresh. */
 (() => {
-  const BUILD = '7a10ae4e18'; window.VG_BUILD = BUILD;
+  const BUILD = '8077217fa3'; window.VG_BUILD = BUILD;
   try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* ignore */ }
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !j.v) return; window.VG_LATEST = j.v; window.VG_LATEST_AT = Date.now(); document.dispatchEvent(new Event('vg:ver'));
@@ -7635,6 +7644,51 @@ const SPC = (() => {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
   window.VGSwingX = { _compute: () => (H ? compute() : null) };
+})();
+
+/* invest → page `buy` "ซื้ออะไรดี" (window.VGBuy): one answer per asset, computed every day. docs/verdict.json comes from tools/verdict.py (SEC filings + price).
+   The rule was locked before testing (Jun 2012 – Nov 2026, filings as known on each date): 14.1 % a year vs S&P 500 14.3 %, 5 of 14 years won → FAILED,
+   so single stocks never get the word "ซื้อ" here, only the index does. PASS may turn true only after a new locked test passes. Never places orders. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const PASS = false, usd = (v) => '$' + (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const WHY = { 'แพง': (r) => (r.at > 0 ? `แพง ต้องลงมาถึง ${usd(r.at)}` : 'แพง เงินสดที่เหลือไม่พอรองรับราคา'), 'หนี้มาก': (r) => (r.lev == null ? 'หนี้มากเทียบกำไร' : `หนี้ ${r.lev} เท่าของกำไร (เกิน 3)`), 'ยอดขายลด': (r) => `ยอดขายลด ${Math.abs(r.rg)}%`, 'ขาดทุน': () => 'ขาดทุน', 'คุณภาพไม่ถึง': (r) => `คะแนนงบ ${r.sc} (ต้อง 70)` };
+  let V = null, err = '', loading = false, q = '';
+  const load = () => { if (V || loading) return; loading = true; fetch('verdict.json?v=' + ((window.VG && window.VG.updated) || Date.now())).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { V = j; err = ''; }).catch(() => { err = 'โหลดคำตัดสินไม่ได้ ลองเปิดใหม่อีกครั้ง'; }).finally(() => { loading = false; draw(); }); };
+  const stock = (s) => (window.VG && window.VG.scan ? window.VG.scan.find((r) => r.symbol === s) : null);
+  /* {buy, why} for one symbol, null when the data is not loaded or the symbol is unknown */
+  const get = (s) => {
+    if (!V) return null; const r = V.s[s], k = stock(s);
+    if (!r) return k ? { buy: false, why: /การเงิน|อสังหา/.test(k.sector || '') ? 'ระบบยังตัดสินหุ้นการเงินและอสังหาฯ ไม่ได้' : 'ไม่มีงบให้ตรวจ' } : null;
+    if (r.b) return PASS ? { buy: true, why: `ซื้อได้ไม่เกิน ${usd(r.at)}` } : { buy: false, ok: true, why: 'งบและราคาผ่าน แต่หุ้นกลุ่มนี้ยังไม่ชนะดัชนี' };
+    return { buy: false, why: r.w.slice(0, 2).map((w) => (WHY[w] ? WHY[w](r) : w)).join(' · ') };
+  };
+  const tag = (g) => el('span', 'tag by-tag ' + (g.buy ? 'buy' : 'skip'), g.buy ? 'ซื้อ' : 'ไม่ซื้อ');
+  const row = (s, g) => { const k = stock(s), b = el(k ? 'button' : 'div', 'by-r'), a = el('div'); if (k) { b.type = 'button'; b.addEventListener('click', () => document.dispatchEvent(new CustomEvent('vg:open', { detail: s }))); }
+    a.append(el('b', null, s), el('span', 'by-n', k ? ` ${k.name} ${usd(k.price)}` : ''), el('small', null, g.why)); b.append(a, tag(g)); return b; };
+  const drawFind = () => {
+    const box = $('by-res'); if (!box) return; box.replaceChildren(); const t = q.trim().toUpperCase(); if (!t || !V) return;
+    const all = (window.VG && window.VG.scan) || [], hit = all.filter((r) => r.symbol === t).concat(all.filter((r) => r.symbol !== t && (r.symbol.startsWith(t) || (t.length > 2 && r.name.toUpperCase().includes(t))))).slice(0, 5);
+    if (!hit.length) { box.append(el('div', 'empty', 'ไม่พบหุ้นนี้ ระบบดูเฉพาะหุ้นใน S&P 500')); return; }
+    hit.forEach((r) => { const g = get(r.symbol); if (g) box.append(row(r.symbol, g)); });
+  };
+  const draw = () => {
+    const box = $('by-out'); if (!box || !box.offsetParent) return; if (!V && !err) { load(); return; } box.replaceChildren(); if (err) { box.append(el('div', 'empty', err)); return; }
+    const X = window.VGMix ? window.VGMix.calc() : null, on = X && !X.wait && X.total && (X.add > 0.5 || Math.abs(X.buy) > 0.5), top = el('button', 'by-r'), a = el('div'); top.type = 'button'; top.addEventListener('click', () => window.VGNav && window.VGNav.go('port', 'mix'));
+    a.append(el('b', null, 'กองดัชนี S&P 500'), el('small', null, on ? window.VGMix.line(X) : 'กดใส่เงินของเดือนนี้ ระบบจะบอกยอดที่ต้องซื้อ')); top.append(a, tag({ buy: !on || X.buy > 0.5 })); box.append(top);
+    const n = V.ok.length; if (PASS) V.ok.forEach((s) => box.append(row(s, get(s)))); else { const d = el('div', 'by-r'), c = el('div'); c.append(el('b', null, 'หุ้นรายตัว'), el('small', null, 'ทดสอบ 14 ปี หุ้นที่ระบบเลือกได้ปีละ 14.1% ดัชนีได้ 14.3%')); d.append(c, tag({ buy: false })); box.append(d); }
+    let held = []; try { held = window.VGPort.summary().syms || []; } catch (e) { /* not ready */ }
+    if (held.length) { box.append(el('h3', 'wn-h', 'หุ้นที่ถืออยู่: ซื้อเพิ่มไหม')); held.forEach((s) => { const g = get(s); if (g) box.append(row(s, g)); }); }
+    if (!PASS && n) { const d = el('details', 'how'); d.append(el('summary', null, `${n} ตัวที่งบและราคาผ่านครบ (กำลังวัดผล)`)); V.ok.forEach((s) => d.append(row(s, get(s))));
+      const now = window.VG && window.VG.spyNow, L = (V.log || []).map((x) => ({ x, k: stock(x.s) })).filter(({ x, k }) => k && x.spy && now && x.d < V.asOf).map(({ x, k }) => [k.price / x.p - 1, now / x.spy - 1]), m = (i) => (L.reduce((s, v) => s + v[i], 0) / L.length * 100).toFixed(1);
+      d.append(el('p', 'pf-hint', L.length ? `ผลจริงตั้งแต่วันที่ระบบจด เฉลี่ย ${m(0)}% ดัชนี ${m(1)}% จาก ${L.length} ตัว ไม่รวมปันผล` : 'ระบบจดราคาวันแรกไว้แล้ว ผลจริงจะขึ้นหลังตลาดปิดวันถัดไป')); box.append(d); }
+    box.append(el('p', 'pf-hint', `คิดจากงบที่ยื่น SEC และราคาปิด ${new Date(V.asOf + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })} ตรวจ ${V.n} บริษัท คำนวณใหม่ทุกวันทำการ`)); drawFind();
+  };
+  const i = $('by-q'); if (i) i.addEventListener('input', () => { q = i.value; drawFind(); });
+  let t = 0; const later = () => { clearTimeout(t); t = setTimeout(draw, 60); };
+  ['vg:ready', 'vg:data', 'vg:view', 'vg:mix', 'vg:prefs'].forEach((k) => document.addEventListener(k, later));
+  document.addEventListener('vg:ready', load); window.VGBuy = { get, load, tag, draw }; later();
 })();
 
 /* invest → page `mix` "แผน 70/30" (window.VGMix): one index core + cash, new money fills the short side first, sell or use old cash only

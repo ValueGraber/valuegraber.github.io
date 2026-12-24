@@ -1470,6 +1470,8 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
 .mx-t { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; } .mx-t:first-child { border-top: 0; }
 .mx-t b { font-weight: 600; } .mx-t span { color: var(--ink-2); }
 #mx-old { margin-top: 12px; }
+.by-r { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 16px; text-align: left; } button.by-r { cursor: pointer; } .by-r > div { min-width: 0; } .by-r small { display: block; font-size: 14px; color: var(--ink-2); } .by-n { font-size: 14px; color: var(--ink-2); } .by-r .by-tag { flex: none; margin: 0; font-size: 15px; font-weight: 700; padding: 5px 14px; }
+#by-out > .by-r:first-child { border-top: 0; } .by-find { display: block; margin-top: 18px; font-size: 15px; color: var(--ink-2); } .by-find .inp { width: 100%; margin-top: 4px; } .by-sh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; color: var(--ink-2); } .by-sh .by-tag { margin: 0; font-size: 14px; font-weight: 700; }
 .wn-seg { display: flex; flex-wrap: wrap; margin: 4px 0 10px; } .wn-seg button, #wn-g button { min-height: 40px; }
 .wn-chart { position: relative; margin: 14px 0 4px; } .wn-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .wn-grid { stroke: var(--line); stroke-width: 1; } .wn-band { fill: var(--accent); opacity: .16; } .wn-mid { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
@@ -2009,6 +2011,13 @@ details.wd-mxd { margin-top: 12px; } details.wd-mxd > summary { cursor: pointer;
 <div id="view-port" hidden>
   <p class="pf-intro" data-sub="sum">บันทึกหุ้นที่ซื้อ เงินที่แลก และปันผลที่ได้ แล้วดูว่าพอร์ตโตแค่ไหน กำไรมาจากหุ้นหรือจากค่าเงิน ควรปรับสมดุลตัวไหน และจะถึงเป้าหมายเมื่อไหร่ ราคาที่ใช้คือราคาปิดล่าสุดที่อัปเดตทุกเช้า ถ้าไม่ล็อกอิน <b>ข้อมูลพอร์ตจะเก็บไว้ในเครื่องนี้เท่านั้น</b></p>
 
+  <section class="panel mx" id="by" data-sub="buy">
+    <div class="sec-head"><h2>ซื้ออะไรดี</h2></div>
+    <div id="by-out" aria-live="polite"><div class="loading">กำลังโหลด…</div></div>
+    <label class="by-find">เช็กหุ้นตัวอื่น <input class="inp" id="by-q" type="search" autocomplete="off" autocapitalize="characters" placeholder="พิมพ์ชื่อหรือตัวย่อ เช่น AAPL"></label>
+    <div id="by-res" aria-live="polite"></div>
+    <p class="pf-hint">คำนวณจากกฎ ไม่ใช่คำแนะนำจากที่ปรึกษาที่มีใบอนุญาต คุณเป็นคนกดซื้อเองเสมอ</p>
+  </section>
   <section class="panel mx" id="mx" data-sub="mix">
     <div class="sec-head"><h2>แผนหุ้น + เงินสด</h2></div>
     <p class="mx-lead">ถือกองดัชนีหุ้นต้นทุนต่ำเป็นหลัก แล้วใช้เงินสดเป็นกันชน ทำเดือนละครั้งวันเงินเข้า ไม่ต้องทายตลาด</p>
@@ -2907,7 +2916,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     const box = $('sheet-in'); box.replaceChildren();
     const top = el('div', 'sheet-top');
     const h = el('div'); const s = el('div', 'sym', r.symbol); s.id = 'd-sym';
-    h.append(s, el('div', 'nm', `${r.name} ในกลุ่ม${r.sector}`), el('span', 'tag ' + TAG[r.signal], r.signal));
+    h.append(s, el('div', 'nm', `${r.name} ในกลุ่ม${r.sector}`), (() => { const g = window.VGBuy && window.VGBuy.get(r.symbol); if (!g) return el('span', 'tag ' + TAG[r.signal], r.signal); const w = el('div', 'by-sh'); w.append(window.VGBuy.tag(g), el('span', null, g.why)); return w; })());
     const c = el('button', 'close', '✕'); c.type = 'button'; c.setAttribute('aria-label', 'ปิด'); c.addEventListener('click', closeSheet);
     top.append(h, c); box.append(top);
     if (r.peakEarnings === 'ใช่') box.append(el('div', 'warn', 'กำไรปีหน้าที่คาดไว้สูงกว่าปีนี้มาก อาจเป็นจุดพีคของรอบธุรกิจ มูลค่าที่ประเมินจึงอาจสูงเกินจริง'));
@@ -5154,7 +5163,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       ['flow', 'รายรับรายจ่าย', 'money', [['budget'], ['fixed', 'รับ-จ่ายประจำ', 'เงินเดือน รายรับประจำ และบิลที่ต้องจ่ายทุกเดือน', true]]],
       ['plan', 'แผนการเงิน', 'money', [['goals', 'เป้าหมายออม', 'เก็บเงินเพื่อเป้าหมายต่างๆ', true], ['emerg', 'เงินฉุกเฉิน', 'มีเงินพอใช้กี่เดือนถ้าไม่มีรายได้', false],
         ['debt', 'หนี้สิน', 'ยอดหนี้ และวิธีปิดหนี้ที่เสียดอกเบี้ยน้อย', false], ['retire', 'เกษียณ', 'ต้องมีเงินเท่าไหร่ถึงจะหยุดทำงานได้', false]]]],
-    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['mix', 'แผนหุ้น+เงินสด', 'port', [['mix'], ['mixbuy', 'ซื้ออะไรในส่วนหุ้น', 'กองดัชนีต้นทุนต่ำที่เทียบแล้ว', false], ['mixtool', 'ผลตรวจเครื่องมือเดิม', 'ทำไมสัญญาณเทรดและสัญญาณซื้อถูกเอาออก', false]]], ['win', 'หากำไร', 'port', [['win'], ['winrace', 'สนามแข่งสด', 'ทุกสินทรัพย์เทียบ S&P 500 อัปเดตทุกวัน', true], ['winways', 'ผลทดสอบ 34 วิธี', 'วิธีไหนชนะดัชนี วิธีไหนแพ้', false], ['winsat', 'ถ้าอยากเสี่ยงเพิ่ม', 'เพดานเงินและยอดที่อาจหายไป', false]]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
+    invest: [['ov', 'ภาพรวม', 'scan', [['ivov']]], ['buy', 'ซื้ออะไรดี', 'port', [['buy']]], ['mix', 'แผนหุ้น+เงินสด', 'port', [['mix'], ['mixbuy', 'ซื้ออะไรในส่วนหุ้น', 'กองดัชนีต้นทุนต่ำที่เทียบแล้ว', false], ['mixtool', 'ผลตรวจเครื่องมือเดิม', 'ทำไมสัญญาณเทรดและสัญญาณซื้อถูกเอาออก', false]]], ['win', 'หากำไร', 'port', [['win'], ['winrace', 'สนามแข่งสด', 'ทุกสินทรัพย์เทียบ S&P 500 อัปเดตทุกวัน', true], ['winways', 'ผลทดสอบ 34 วิธี', 'วิธีไหนชนะดัชนี วิธีไหนแพ้', false], ['winsat', 'ถ้าอยากเสี่ยงเพิ่ม', 'เพดานเงินและยอดที่อาจหายไป', false]]], ['mine', 'พอร์ต', 'port', [['sum'], ['check', 'สัญญาณขาย', 'หุ้นที่ถืออยู่ถึงเวลาขายหรือยัง', true]]], ['sold', 'ขายแล้ว', 'port', [['sold']]],
       ['find', 'หาหุ้น', 'scan', [['picks'], ['wd'], ['xs', 'ทิศทางโลกและสัญญาณเสริม', 'เศรษฐกิจ เงินไหลเข้ากลุ่มไหน ข่าว และหุ้นที่สัญญาณไปทางเดียวกัน', false], ['track', 'ผลจริงของหุ้นที่ระบบเลือก', 'หุ้น "น่าซื้อสะสม" แต่ละวัน ทำผลเทียบ S&P 500 ได้แค่ไหน', false], ['all', 'หุ้นทั้งหมด', 'ค้นหาและกรองหุ้นทั้ง 500 ตัว', false], ['market', 'ภาพรวมตลาด', 'ตลาดตอนนี้ถูกหรือแพง', false]]],
       ['sxp', 'หุ้นเทรด', 'scan', [['sx']]],
       ['gold', 'ทองถือยาว', 'scan', [['swing'], ['tport'], ['swlog', 'ซื้อตามจังหวะช่วยได้แค่ไหน', 'เทียบกับซื้อเท่ากันทุกวันย้อนหลังราว 6 ปี', false]]],
@@ -5168,7 +5177,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     biz: [['main', 'ภาพรวม', 'biz', [['today'], ['sum']]], ['shop', 'ขายออนไลน์', 'biz', [['ord'], ['cust', 'ลูกค้า', 'ใครซื้อบ่อย ซื้อรวมเท่าไหร่ ซื้อล่าสุดเมื่อไหร่', false], ['ads', 'โฆษณาและการทดลอง', 'ค่าโฆษณาคุ้มไหม และเปลี่ยนอะไรแล้วขายดีขึ้น', false]]], ['stock', 'สต็อกและต้นทุน', 'biz', [['mat'], ['prod']]], ['book', 'จดบัญชี', 'biz', [['add']]], ['docs', 'เอกสาร', 'biz', [['inv']]], ['tax', 'ภาษี', 'biz', [['tax']]]],
   };
   /* invest has many pages: a first row of 4 groups, then the pages of the chosen group */
-  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['mix', 'แผน', ['mix', 'win']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp', 'xoi']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
+  const CATS = { invest: [['ov', 'ภาพรวม', ['ov']], ['mix', 'แผน', ['buy', 'mix', 'win']], ['stk', 'หุ้น', ['mine', 'sold', 'find', 'sxp', 'plan', 'log']], ['gld', 'ทอง', ['gold', 'gt', 'gtpp', 'xoi']], ['opt', 'ออปชั่น', ['opt']], ['btc', 'BTC', ['boi']]] };
   /* 2026-12-24: tools that failed the audit (see TOOLS in src/mix.js) are out of the menu; code, data and record pages stay.
      localStorage vg-oldtools = '1' (button on the plan page) brings them back on this device. */
   let OLDT = false; try { OLDT = localStorage.getItem('vg-oldtools') === '1'; } catch (e) { /* ignore */ }
@@ -5255,7 +5264,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
       b.append(a, el('span', 'ivr-v ' + (cls || ''), val || ''), el('span', 'ivr-c', '›')); b.addEventListener('click', () => open('invest', page, grp)); return b; };
     const sec = (h) => { const d = el('div', 'ivo-sec'); d.append(el('h3', null, h)); box.append(d); return d; };
     let P = null; try { P = summary(); } catch (e) { /* not ready yet */ }
-    const X = window.VGMix ? window.VGMix.calc() : null; const s0 = sec('แผนเดือนนี้');
+    const X = window.VGMix ? window.VGMix.calc() : null; const s0 = sec('แผนเดือนนี้'); s0.append(row('ซื้ออะไรดี', 'คำตอบเดียวว่าซื้อหรือไม่ซื้อ คำนวณใหม่ทุกวัน', 'ดู', '', 'buy'));
     s0.append(row('แผนหุ้น+เงินสด', X && !X.wait && X.total ? `เป้าหุ้น ${X.s.share}% · ${window.VGMix.line2(X)}` : 'ใส่เงินสดและเงินใหม่ของเดือน เพื่อดูยอดที่ต้องซื้อ', X && !X.wait && X.total ? window.VGMix.line(X) : 'เริ่มแผน', '', 'mix'), row('หากำไร', 'อะไรทำให้เงินโตมากสุด และสินทรัพย์ไหนกำลังชนะ', '', '', 'win'));
     const s1 = sec('หุ้น');
     if (!P || !P.n) s1.append(row('พอร์ตหุ้น', 'ยังไม่มีหุ้นในพอร์ต กดเพื่อบันทึกรายการแรก', '', '', 'log'));
@@ -5985,7 +5994,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
     const outs = list.filter((x) => Math.abs(x.w - tw[x.sym]) > db.band / 100).length; const C = calEvents(list);
     let G = null; if (fx) { const now = Math.max(0, all * fx); const a = project(now, +goal.m, +goal.r, 600); const i = a.findIndex((x) => x >= +goal.t); G = { t: +goal.t, m: +goal.m, r: +goal.r, now, eta: i > 0 ? monthLabel(i) : null }; }
     const chk = list.map((x) => ({ sym: x.sym, ...checkHolding(x, tw, db.band / 100) })); const bm = boughtMap(); const Pd = period();
-    return { n: list.length, all, total, cost, pl, cash: L.cash, cashOn: L.cashOn, fx, outs, top: list.slice(0, 3), events: C.state === 'ok' ? C.ev : null, goal: G,
+    return { syms: list.map((x) => x.sym), n: list.length, all, total, cost, pl, cash: L.cash, cashOn: L.cashOn, fx, outs, top: list.slice(0, 3), events: C.state === 'ok' ? C.ev : null, goal: G,
       sells: chk.filter((c) => c.level === 'sell').map((c) => c.sym), watch: chk.filter((c) => c.level === 'watch').map((c) => c.sym), bought: Object.keys(bm), perLabel: Pd.label,
       notBought: list.filter((x) => !bm[x.sym] && (chk.find((c) => c.sym === x.sym) || {}).level !== 'sell' && x.w <= tw[x.sym] + db.band / 100).map((x) => x.sym) };
   };
@@ -6414,6 +6423,7 @@ const dash = { calc: (id, o) => { CALC[id] = o; } };
 /*TRADE*/
 /*OPTIONS*/
 /*SWING*/
+/*BUY*/
 /*MIX*/
 /*WIN*/
 /*WDCA*/

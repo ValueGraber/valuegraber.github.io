@@ -129,6 +129,7 @@ def price_stats(symbols):
                 "ma200": rnd(c.tail(200).mean()),
                 "rsi": rnd(rsi14(c)),
                 "change52w": rnd((c.iloc[-1] / c.iloc[0] - 1) * 100),
+                "vol": rnd(c.pct_change().std() * 252 ** 0.5, 4) if len(c) >= 240 else None,  # ใช้ใน tools/verdict.py
             }
         time.sleep(2)
     return out
@@ -378,6 +379,11 @@ def main():
             race.main()
         except Exception as e:  # noqa: BLE001
             log("race:", type(e).__name__, e)
+        try:  # คำตัดสินหุ้นรายตัวจากงบ SEC (docs/verdict.json)
+            from tools import verdict
+            verdict.main()
+        except Exception as e:  # noqa: BLE001
+            log("verdict:", type(e).__name__, e)
 
     hist = weekly_history([r["symbol"] for r in rows])
     if hist:
