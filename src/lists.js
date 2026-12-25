@@ -92,15 +92,18 @@
   const find = (s) => { if (!L) return null; for (const k of Object.keys(K)) { const b = (L[k] || [])[L[k].length - 1], x = b && b.it.find((v) => v.s === s); if (x && !x.out) { const { stop, at } = state(x, k); return { n: K[k].n, why: `อยู่ในรายชื่อ${K[k].n}เดือนนี้ ซื้อไม่เกิน ${usd(at)} ${k === 'race' ? `ขายเมื่อต่ำกว่า ${usd(stop)}` : 'ขายเมื่องบพังหรือครบ 3 ปี'}` }; } } return null; };
   /* for the control panel: both lists of this month, the list a held stock came from, and why it has to be sold now */
   const now = () => (L ? Object.keys(K).map((k) => { const b = (L[k] || [])[L[k].length - 1]; return { k, n: K[k].n, cap: K[k].cap, m: b && b.m, all: b ? b.it.length : 0, ok: b ? b.it.filter((x) => !x.out && state(x, k).t[1] === 'buy').map((x) => x.s) : [] }; }) : []);
-  /* the batch a stock belongs to. Held: the newest batch picked on or before the day this holding was opened (a stock can be picked again months later); otherwise the newest batch. */
-  const since = (s) => { let n = 0, d = null; try { window.VGPort.get().tx.filter((t) => t.sym === s && (t.type === 'buy' || t.type === 'sell')).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.type === 'buy' ? -1 : 1)).forEach((t) => { if (t.type === 'buy') { if (n < 1e-6) d = t.date; n += +t.shares || 0; } else n -= +t.shares || 0; }); } catch (e) { /* not ready */ } return n > 1e-6 ? d : null; };
+  /* the batch a stock belongs to. Held: the newest batch picked on or before the day this holding was opened, else the oldest batch a later top-up can have come from; a holding bought before any batch belongs to none. Not held: the newest batch. */
+  const lots = (s) => { let n = 0, a = []; try { window.VGPort.get().tx.filter((t) => t.sym === s && (t.type === 'buy' || t.type === 'sell')).sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : x.type === 'buy' ? -1 : 1)).forEach((t) => { if (t.type === 'buy') { if (n < 1e-6) a = []; a.push(t.date); n += +t.shares || 0; } else n -= +t.shares || 0; }); } catch (e) { /* not ready */ } return n > 1e-6 ? a : []; };
   const seek = (s) => {
     if (!L) return null; const all = []; Object.keys(K).forEach((k) => (L[k] || []).forEach((b) => { const x = b.it.find((v) => v.s === s); if (x) all.push({ k, x, b }); })); if (!all.length) return null;
-    all.sort((a, b) => (a.b.d < b.b.d ? 1 : a.b.d > b.b.d ? -1 : 0)); const d = since(s); return d ? all.find((r) => r.b.d <= d) || all[all.length - 1] : all[0];
+    all.sort((a, b) => (a.b.d < b.b.d ? 1 : a.b.d > b.b.d ? -1 : 0)); const d = lots(s); if (!d.length) return all[0];
+    return all.find((r) => r.b.d <= d[0]) || [...all].reverse().find((r) => r.b.d <= d[d.length - 1]) || null;
   };
   const group = (s) => { const r = seek(s); return r ? r.k : null; };
   const exit = (s) => { const r = seek(s); if (!r) return null; if (r.x.out) return `อยู่ในรายชื่อ${K[r.k].n} และถึงจุดขายแล้ว เพราะ${r.x.out.why}`; const { p, stop } = state(r.x, r.k); return r.k === 'race' && p <= stop ? `ราคาหลุดจุดขาย ${usd(stop)}` : null; };
   /* a held race stock more than 10 points behind the index after its first month */
   const off = (s) => { const r = seek(s), w = r && r.k === 'race' && !r.x.out ? eye(r.x, r.b) : null; return w && w.k === 'off' ? `${pts(w.gap)} ห้ามซื้อถัว ขายเมื่อต่ำกว่า ${usd(state(r.x, 'race').stop)}` : null; };
-  document.addEventListener('vg:ready', load); window.VGLists = { off, draw, load, fail: () => !!err, find, now, group, exit, K }; later();
+  /* for the buy and sell desk: pick = this month's list the stock is in, own = the batch a holding came from */
+  const info = (s) => { if (!L) return null; let pick = null; Object.keys(K).forEach((k) => { const b = (L[k] || [])[L[k].length - 1], x = b && b.it.find((v) => v.s === s); if (x && !x.out && !pick) { const z = state(x, k); pick = { k, n: K[k].n, at: z.at, stop: z.stop }; } }); const r = seek(s); return { pick, own: r ? { k: r.k, n: K[r.k].n, stop: r.k === 'race' ? state(r.x, 'race').stop : null, off: off(s) } : null }; };
+  document.addEventListener('vg:ready', load); window.VGLists = { off, info, draw, load, fail: () => !!err, find, now, group, exit, K }; later();
 })();

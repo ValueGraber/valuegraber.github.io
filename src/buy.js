@@ -169,5 +169,5 @@
   const i = $('by-q'); if (i) i.addEventListener('input', () => { q = i.value; drawFind(); });
   let t = 0; const later = () => { clearTimeout(t); t = setTimeout(draw, 60); };
   ['vg:ready', 'vg:data', 'vg:view', 'vg:mix', 'vg:prefs'].forEach((k) => document.addEventListener(k, later));
-  document.addEventListener('vg:ready', () => { load(); loadR(); }); window.VGBuy = { get, load, loadR, tag, draw, px, plan, now, exit, mode, MIX, TAKE, fair: (s) => (V && V.s[s] && V.s[s].fair != null ? V.s[s].fair : null), ui: { el, usd, baht, say, head, fold, steps, act, stock, held, mon: MON } }; later();
+  document.addEventListener('vg:ready', () => { load(); loadR(); }); window.VGBuy = { get, load, loadR, tag, draw, px, rp: (s) => (RC && RC[s] && RC[s].p) || null, plan, now, exit, mode, MIX, TAKE, fair: (s) => (V && V.s[s] && V.s[s].fair != null ? V.s[s].fair : null), ui: { el, usd, baht, say, head, fold, steps, act, stock, held, mon: MON } }; later();
 })();
