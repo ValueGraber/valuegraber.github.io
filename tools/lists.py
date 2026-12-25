@@ -73,6 +73,6 @@ def update(M, rows, asof, spy):
             A[kind].append({"m": asof[:7], "d": asof, "spy": spy, "n": n, "it": [
                 {"s": s, "p": rows[s]["price"], "top": rows[s]["price"], "l": rows[s]["price"], "c": rows[s].get("marketCapB"),
                  "m12": round(F[s]["m12"] * 100), "rg": round(F[s]["rg"] * 100), "lev": round(F[s]["lev"], 1), "sc": round(F[s]["score"])} for s in names]})
-    A["asOf"] = asof
+    A["asOf"], A["spy"] = asof, spy
     OUT.write_text(json.dumps(A, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return {k: [x["s"] for x in A[k][-1]["it"]] if A[k] else [] for k in RULES}
